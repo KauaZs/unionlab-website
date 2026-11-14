@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Trophy, Sparkles, Clock, LayoutGrid, ArrowRight } from "lucide-react";
 import BotCard, { botAvatarUrl, isNewBot } from "@/components/BotCard";
@@ -26,6 +26,8 @@ function addedTime(bot: Bot) {
 
 interface BotsExplorerProps {
   bots: Bot[];
+  /** Extra section shown while browsing (no search or category), after the new arrivals. */
+  featured?: ReactNode;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
@@ -34,7 +36,7 @@ interface BotsExplorerProps {
   outdoor: ActiveOutdoor | null;
 }
 
-export default function BotsExplorer({ bots, loading, error, onRetry, search, onClearSearch, outdoor }: BotsExplorerProps) {
+export default function BotsExplorer({ bots, featured, loading, error, onRetry, search, onClearSearch, outdoor }: BotsExplorerProps) {
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<BotSort>("popular");
 
@@ -157,6 +159,8 @@ export default function BotsExplorer({ bots, loading, error, onRetry, search, on
           </div>
         </section>
       )}
+
+      {isBrowsing && featured}
 
       {outdoor && isBrowsing && <OutdoorSpotlight outdoor={outdoor} />}
 

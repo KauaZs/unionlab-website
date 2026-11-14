@@ -8,6 +8,7 @@ import type { ActiveOutdoor } from "../components/OutdoorSpotlight";
 import { Input } from "../components/ui/input";
 import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
+import FeaturedProjects from "./explore/FeaturedProjects";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -100,6 +101,13 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
     // Keep the tab shareable without a server round-trip.
     const url = next === "bots" ? "/" : `/?tab=${TAB_SLUGS[next]}`;
     window.history.replaceState(null, "", url);
+  };
+
+  /** From the featured section further down: switch tab and bring the tab bar back into view. */
+  const openTabFromFeatured = (next: ExploreTab) => {
+    selectTab(next);
+    const nav = tabsRef.current;
+    if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 110, behavior: "smooth" });
   };
 
   const projectCounts = useMemo(() => {
@@ -234,6 +242,7 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
       {tab === "bots" ? (
         <BotsExplorer
           bots={bots.items}
+          featured={!projects.loading && !projects.error && <FeaturedProjects projects={projects.items} onOpenTab={openTabFromFeatured} />}
           loading={bots.loading}
           error={bots.error}
           onRetry={bots.retry}

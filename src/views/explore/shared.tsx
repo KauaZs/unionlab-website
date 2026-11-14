@@ -41,7 +41,7 @@ export function SortTabs<T extends string>({
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-400">{children}</h2>
       {action}
     </div>
