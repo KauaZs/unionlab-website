@@ -9,6 +9,8 @@ import { apiError, avatarOf, type ChristmasState } from "@/lib/christmas";
 import ChristmasScene, { ChristmasLights } from "@/components/christmas/ChristmasScene";
 import LetterPaper, { HAND_FONT, SERIF_FONT, WaxSeal } from "@/components/christmas/LetterPaper";
 import { cn } from "@/lib/utils";
+import { DISCORD_INVITE_URL } from "@/lib/site";
+import DiscordIcon from "@/components/DiscordIcon";
 
 const EMOJIS = ["🎄", "🎅", "🎁", "⛄", "❄️", "✨", "❤️", "🦌", "🔔", "🍪", "🌟", "🥂"];
 
@@ -18,7 +20,7 @@ const TERMS = [
   { icon: "📅", text: "As cartas são entregues no dia 25 de dezembro pela DM do bot, com a imagem da carta e um link pra abrir aqui no site." },
   { icon: "🎬", text: "Sua carta, nome, avatar e quem a recebeu podem aparecer no vídeo especial de Natal da Union Lab no YouTube." },
   { icon: "💌", text: "Cada pessoa escreve uma única carta. Você pode editar ou sair do evento até a véspera de Natal." },
-  { icon: "🎀", text: "Todo mundo que escrever uma carta concorre a um Nitro Booster, sorteado no dia 25. O resultado sai no servidor do Discord." },
+  { icon: "🎀", text: "Quem escrever uma carta e estiver no servidor da Union Lab no Discord concorre a um Nitro Booster, sorteado no dia 25. O resultado sai no servidor." },
   { icon: "🔔", text: "Mantenha suas DMs abertas pra receber a sua. Se estiverem fechadas, a carta continua disponível aqui no site." },
   { icon: "🤝", text: "Espalhe carinho: cartas ofensivas serão removidas e quem as escreveu sai do evento." },
 ];
@@ -104,23 +106,36 @@ function Giveaway({ state }: { state: ChristmasState }) {
           {winner ? (
             <>
               <p className="mt-1 text-xl font-extrabold text-white">🎉 {winner.username} ganhou o {draw.prize}!</p>
-              <p className="text-sm text-slate-300">Sorteado entre as {state.participants} pessoas que escreveram uma carta. Parabéns e feliz Natal! 🎄</p>
+              <p className="text-sm text-slate-300">Sorteado entre os membros do servidor que escreveram uma carta. Parabéns e feliz Natal! 🎄</p>
             </>
           ) : (
             <>
               <p className="mt-1 text-xl font-extrabold text-white">Escreveu uma carta? Você concorre a um {draw.prize}!</p>
               <p className="text-sm text-slate-300">
-                O sorteio é no dia 25, a partir das {draw.hour}h, entre todos que escreveram uma carta. O resultado sai no servidor do Discord. 🎁
+                O sorteio é no dia 25, a partir das {draw.hour}h, entre todos que escreveram uma carta <strong className="text-white">e estão no nosso servidor do Discord</strong>. O resultado sai lá. 🎁
               </p>
             </>
           )}
         </div>
-        {!winner && state.phase === "writing" && state.letter && (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#1d6b3a]/40 px-3 py-1.5 text-xs font-bold text-[#7ff0a8] ring-1 ring-[#3ddc84]/40">
-            <Check className="h-3.5 w-3.5" />
-            Você está concorrendo
-          </span>
-        )}
+        {!winner && state.phase === "writing" && (draw.inServer === false ? (
+          <a
+            href={DISCORD_INVITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex shrink-0 items-center gap-2 rounded-xl bg-[#5865F2] px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-indigo-950/50 transition-colors hover:bg-[#4752c4]"
+          >
+            <DiscordIcon className="h-4 w-4" />
+            Entrar no servidor pra concorrer
+          </a>
+        ) : (
+          state.letter &&
+          draw.inServer && (
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#1d6b3a]/40 px-3 py-1.5 text-xs font-bold text-[#7ff0a8] ring-1 ring-[#3ddc84]/40">
+              <Check className="h-3.5 w-3.5" />
+              Você está concorrendo
+            </span>
+          )
+        ))}
       </div>
     </div>
   );

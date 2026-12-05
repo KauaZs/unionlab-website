@@ -16,7 +16,13 @@ export interface ChristmasState {
   letter: { id: string; message: string; updatedAt: string; delivered: boolean; receiver: ChristmasPerson | null } | null;
   received: { id: string; message: string; sender: ChristmasPerson | null } | null;
   /** Nitro giveaway among everyone who wrote a letter; the winner shows up after the draw on the 25th. */
-  draw?: { prize: string; hour: number; winner: ChristmasPerson | null };
+  draw?: {
+    prize: string;
+    hour: number;
+    winner: ChristmasPerson | null;
+    /** Being in the Discord server is required to win; null when logged out or unknown. */
+    inServer?: boolean | null;
+  };
 }
 
 export interface ChristmasLetterData {
