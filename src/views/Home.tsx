@@ -9,6 +9,7 @@ import { Input } from "../components/ui/input";
 import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
+import WrappedBanner from "../components/wrapped/WrappedBanner";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -182,6 +183,8 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
           </div>
         )}
       </section>
+
+      <WrappedBanner />
 
       {activeEvent?.active && (
         <EventBanner name={activeEvent.name} multiplier={activeEvent.multiplier} eventKey={activeEvent.key} progress={activeEvent.progress} />

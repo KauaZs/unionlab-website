@@ -865,3 +865,28 @@ main {
   animation: fadeIn 0.18s ease-out forwards;
   will-change: opacity !important;
 }
+
+/* Retrospectiva (wrapped) */
+@keyframes wrapped-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes wrapped-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes wrapped-progress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@keyframes wrapped-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.wrapped-rise { animation: wrapped-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wrapped-pop { animation: wrapped-pop 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wrapped-bar { transform-origin: bottom; animation: wrapped-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-rise, .wrapped-pop, .wrapped-bar { animation: none; }
+}
