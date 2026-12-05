@@ -10,6 +10,7 @@ import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
 import WrappedBanner from "../components/wrapped/WrappedBanner";
+import ChristmasBanner from "../components/christmas/ChristmasBanner";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -184,6 +185,7 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
         )}
       </section>
 
+      <ChristmasBanner />
       <WrappedBanner />
 
       {activeEvent?.active && (
