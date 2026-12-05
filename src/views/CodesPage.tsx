@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, Star, Plus, Eye, Calendar, Code, X, ChevronRight, Lock, DollarSign, Terminal, Video } from "lucide-react";
+import { Search, Star, Plus, Eye, Calendar, Code, X, ChevronRight, Lock, DollarSign, Terminal, Video, Puzzle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { parseJson } from "@/lib/api";
 import { VIDEO_CODES_MANAGER_ID } from "@/lib/site";
+import ComplementsEditor, { complementsError, supportsComplements, type CodeComplement } from "@/components/codes/ComplementsEditor";
 
 interface CodeSnippet {
   id: string;
@@ -22,6 +23,7 @@ interface CodeSnippet {
   createdAt: string;
   stars: number;
   isVideo?: boolean;
+  complementsCount?: number;
 }
 
 interface CodesPageProps {
@@ -64,6 +66,7 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
   const [publishPrice, setPublishPrice] = useState<number>(0);
   const [publishCode, setPublishCode] = useState("");
   const [publishIsVideo, setPublishIsVideo] = useState(false);
+  const [publishComplements, setPublishComplements] = useState<CodeComplement[]>([]);
   const [isPublishing, setIsPublishing] = useState(false);
 
   const fetchCodes = () => {
@@ -120,6 +123,12 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
       showToast("O código não pode estar vazio.", "error");
       return;
     }
+    const withComplements = supportsComplements(publishLanguage);
+    const complementsProblem = withComplements ? complementsError(publishComplements) : null;
+    if (complementsProblem) {
+      showToast(complementsProblem, "error");
+      return;
+    }
     if (publishPrice < 0) {
       showToast("O preço deve ser maior ou igual a zero.", "error");
       return;
@@ -145,6 +154,7 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
           price: publishPrice,
           language: publishLanguage,
           isVideo: canMarkVideo && publishIsVideo,
+          complements: withComplements ? publishComplements : [],
         }),
       });
 
@@ -160,6 +170,7 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
         setPublishPrice(0);
         setPublishLanguage("javascript");
         setPublishIsVideo(false);
+        setPublishComplements([]);
         fetchCodes();
       }
     } catch (err) {
@@ -291,7 +302,15 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
                       Vídeo
                     </span>
                   )}
-                  <div className="flex items-center gap-1 text-slate-500 font-bold text-xs select-none">
+                  {!!snippet.complementsCount && (
+                    <span
+                      className="flex items-center gap-1 rounded-full border border-violet-500/25 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300"
+                      title="Vem com comandos complementares, como $onInteraction"
+                    >
+                      <Puzzle className="h-3 w-3" />+{snippet.complementsCount}
+                    </span>
+                  )}
+                  <div className="ml-auto flex items-center gap-1 text-slate-500 font-bold text-xs select-none">
                     <Star className="w-3.5 h-3.5 fill-amber-500/10 text-amber-500/70" />
                     <span>{snippet.stars}</span>
                   </div>
@@ -430,6 +449,8 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
                   className="block w-full min-h-[320px] text-xs bg-slate-900/60 border border-slate-900/80 rounded-xl px-3.5 py-2.5 text-slate-350 placeholder-slate-650 focus:border-slate-800 outline-none transition-all font-mono whitespace-pre resize-y"
                 />
               </div>
+
+              {supportsComplements(publishLanguage) && <ComplementsEditor value={publishComplements} onChange={setPublishComplements} />}
 
               {canMarkVideo && (
                 <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.05] p-3">

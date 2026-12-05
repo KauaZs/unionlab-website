@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Star, Eye, Calendar, Copy, Lock, ShieldAlert, Trash2, Coins, Code, ExternalLink, Video } from "lucide-react";
+import { ArrowLeft, Star, Eye, Calendar, Copy, Lock, ShieldAlert, Trash2, Coins, Code, ExternalLink, Video, Puzzle, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { VIDEO_CODES_MANAGER_ID } from "@/lib/site";
+import ComplementsEditor, { complementsError, supportsComplements, type CodeComplement } from "@/components/codes/ComplementsEditor";
 
 interface CodeDetail {
   id: string;
@@ -24,6 +26,37 @@ interface CodeDetail {
   hasAccess: boolean;
   code: string;
   isVideo?: boolean;
+  /** Names always come; the code only when the viewer has access. */
+  complements?: CodeComplement[];
+}
+
+/** One copyable code block (the main command or a complement). */
+function CodeBlock({ label, hint, code, onCopy }: { label?: string; hint?: string; code: string; onCopy: () => void }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        {label ? (
+          <div className="min-w-0">
+            <p className="truncate font-mono text-xs font-bold text-slate-200">{label}</p>
+            {hint && <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{hint}</p>}
+          </div>
+        ) : (
+          <span />
+        )}
+        <Button
+          size="sm"
+          onClick={onCopy}
+          className="flex shrink-0 items-center gap-1.5 h-8 px-3 text-xs font-bold border border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-slate-350 shadow-md"
+        >
+          <Copy className="w-3.5 h-3.5" />
+          Copiar
+        </Button>
+      </div>
+      <pre className="text-[11px] font-mono leading-relaxed text-emerald-400 bg-slate-950/40 border border-slate-900/60 p-5 rounded-xl overflow-x-auto whitespace-pre max-h-[500px]">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
 }
 
 interface CodeDetailPageProps {
@@ -60,6 +93,8 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
   const [staring, setStaring] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [savingVideo, setSavingVideo] = useState(false);
+  const [complementsDraft, setComplementsDraft] = useState<CodeComplement[] | null>(null);
+  const [savingComplements, setSavingComplements] = useState(false);
 
   const fetchCodeDetails = () => {
     const token = localStorage.getItem("token");
@@ -194,10 +229,38 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
     }
   };
 
-  const handleCopy = () => {
-    if (!codeData?.code) return;
-    navigator.clipboard.writeText(codeData.code);
-    showToast("Código copiado para a área de transferência!", "success");
+  const copy = (text: string, what: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    showToast(`${what} copiado para a área de transferência!`, "success");
+  };
+
+  const saveComplements = async () => {
+    if (!complementsDraft) return;
+    const problem = complementsError(complementsDraft);
+    if (problem) return showToast(problem, "error");
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    setSavingComplements(true);
+    try {
+      const res = await fetch(`/api/public/codes/${id}/complements`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ complements: complementsDraft }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Erro ao salvar os complementos.", "error");
+        return;
+      }
+      showToast("Complementos salvos!", "success");
+      setComplementsDraft(null);
+      fetchCodeDetails();
+    } catch {
+      showToast("Erro de conexão com o servidor.", "error");
+    } finally {
+      setSavingComplements(false);
+    }
   };
 
   const getAvatarUrl = (id: string, hash: string | null) => {
@@ -234,6 +297,7 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
 
   const isOwner = user && user.id === codeData.authorId;
   const canMarkVideo = user?.id === VIDEO_CODES_MANAGER_ID;
+  const complements = codeData.complements ?? [];
 
   const toggleVideo = async () => {
     const token = localStorage.getItem("token");
@@ -335,6 +399,17 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
             </Button>
           )}
 
+          {isOwner && supportsComplements(codeData.language) && (
+            <Button
+              variant="outline"
+              onClick={() => setComplementsDraft((codeData.complements ?? []).map((c) => ({ ...c })))}
+              className="flex items-center gap-2 h-9 px-4 text-xs font-bold border-violet-500/25 bg-violet-500/5 text-violet-300 hover:bg-violet-500/15 transition-colors"
+            >
+              <Puzzle className="w-3.5 h-3.5" />
+              Complementos
+            </Button>
+          )}
+
           {isOwner && (
             <Button
               variant="outline"
@@ -357,26 +432,24 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
       {/* Code Display Area */}
       <Card className="border border-slate-900 bg-slate-950/20 overflow-hidden">
         {codeData.hasAccess ? (
-          <div className="relative">
-            {/* Copy button */}
-            <div className="absolute top-4 right-4 z-10">
-              <Button
-                size="sm"
-                onClick={handleCopy}
-                className="flex items-center gap-1.5 h-8 px-3 text-xs font-bold border border-slate-800 bg-slate-950/80 hover:bg-slate-900 text-slate-350 shadow-md backdrop-blur"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                Copiar Código
-              </Button>
-            </div>
-            
-            {/* Real Code Body */}
-            <CardContent className="p-6 pt-14">
-              <pre className="text-[11px] font-mono leading-relaxed text-emerald-400 bg-slate-950/40 border border-slate-900/60 p-5 rounded-xl overflow-x-auto whitespace-pre select-all max-h-[500px]">
-                <code>{codeData.code}</code>
-              </pre>
-            </CardContent>
-          </div>
+          <CardContent className="space-y-6 p-6">
+            {complements.length > 0 && (
+              <p className="flex items-start gap-2 rounded-xl border border-violet-500/20 bg-violet-500/[0.05] p-3 text-xs text-slate-300">
+                <Puzzle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-400" />
+                <span>
+                  Este código vem com <strong className="text-white">{complements.length} complemento{complements.length > 1 ? "s" : ""}</strong>. Crie cada um como um comando separado no seu bot, com o nome/trigger indicado.
+                </span>
+              </p>
+            )}
+            <CodeBlock
+              label={complements.length ? "Comando principal" : undefined}
+              code={codeData.code}
+              onCopy={() => copy(codeData.code, complements.length ? "Comando principal" : "Código")}
+            />
+            {complements.map((c, i) => (
+              <CodeBlock key={i} label={c.name} hint={`Complemento ${i + 1}`} code={c.code} onCopy={() => copy(c.code, `Complemento "${c.name}"`)} />
+            ))}
+          </CardContent>
         ) : (
           <div className="relative">
             {/* Blurred Mock Code */}
@@ -402,6 +475,17 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
                   <p className="text-xs font-semibold text-slate-500">
                     Este snippet é exclusivo e custa <strong className="text-amber-400">{codeData.price} Unicoins</strong> para ser desbloqueado permanentemente.
                   </p>
+                  {complements.length > 0 && (
+                    <p className="flex flex-wrap items-center justify-center gap-1.5 pt-2 text-[11px] font-semibold text-slate-400">
+                      <Puzzle className="h-3.5 w-3.5 text-violet-400" />
+                      Inclui:
+                      {complements.map((c, i) => (
+                        <code key={i} className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-violet-300">
+                          {c.name}
+                        </code>
+                      ))}
+                    </p>
+                  )}
                 </div>
                 <Button
                   onClick={handleBuy}
@@ -421,6 +505,33 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
           </div>
         )}
       </Card>
+
+      {complementsDraft &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" onClick={() => !savingComplements && setComplementsDraft(null)}>
+            <Card className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-4 overflow-y-auto border border-slate-900 bg-slate-950 p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between border-b border-slate-900 pb-3.5">
+                <h3 className="flex items-center gap-2 text-lg font-extrabold text-white">
+                  <Puzzle className="h-5 w-5 text-violet-400" />
+                  Complementos de {codeData.title}
+                </h3>
+                <button onClick={() => setComplementsDraft(null)} aria-label="Fechar" className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-900 hover:text-white">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <ComplementsEditor value={complementsDraft} onChange={setComplementsDraft} />
+              <div className="flex justify-end gap-2 border-t border-slate-900 pt-3.5">
+                <Button variant="outline" onClick={() => setComplementsDraft(null)} disabled={savingComplements} className="h-9 border-slate-850 px-4 text-xs font-bold">
+                  Cancelar
+                </Button>
+                <Button onClick={saveComplements} disabled={savingComplements} className="h-9 rounded-xl bg-white px-5 text-xs font-bold text-black hover:bg-zinc-200">
+                  {savingComplements ? "Salvando..." : "Salvar complementos"}
+                </Button>
+              </div>
+            </Card>
+          </div>,
+          document.body
+        )}
 
       {/* Info Callout */}
       <div className="flex items-start gap-3 p-4 rounded-xl border border-slate-900 bg-slate-950/10 text-slate-500 text-xs font-semibold">
