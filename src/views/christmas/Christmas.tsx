@@ -18,6 +18,7 @@ const TERMS = [
   { icon: "📅", text: "As cartas são entregues no dia 25 de dezembro pela DM do bot, com a imagem da carta e um link pra abrir aqui no site." },
   { icon: "🎬", text: "Sua carta, nome, avatar e quem a recebeu podem aparecer no vídeo especial de Natal da Union Lab no YouTube." },
   { icon: "💌", text: "Cada pessoa escreve uma única carta. Você pode editar ou sair do evento até a véspera de Natal." },
+  { icon: "🎀", text: "Todo mundo que escrever uma carta concorre a um Nitro Booster, sorteado no dia 25. O resultado sai no servidor do Discord." },
   { icon: "🔔", text: "Mantenha suas DMs abertas pra receber a sua. Se estiverem fechadas, a carta continua disponível aqui no site." },
   { icon: "🤝", text: "Espalhe carinho: cartas ofensivas serão removidas e quem as escreveu sai do evento." },
 ];
@@ -65,6 +66,62 @@ function Steps() {
           <p className="mt-2 text-sm text-slate-300">{s.text}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Nitro giveaway: the prize before the draw, the winner after it. */
+function Giveaway({ state }: { state: ChristmasState }) {
+  const draw = state.draw;
+  if (!draw) return null;
+  const winner = draw.winner;
+  return (
+    <div
+      className="relative overflow-hidden rounded-3xl border border-[#e9b949]/30 p-5 shadow-2xl shadow-black/40 sm:p-6"
+      style={{ background: "radial-gradient(80% 140% at 0% 0%, rgba(233,185,73,0.25), transparent 60%), radial-gradient(70% 140% at 100% 100%, rgba(193,18,31,0.3), transparent 60%), #0b1d36" }}
+    >
+      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+        {winner ? (
+          <img src={avatarOf(winner)} alt="" className="h-16 w-16 shrink-0 rounded-full ring-4 ring-[#e9b949]" />
+        ) : (
+          <span className="xmas-wobble relative mt-3 h-14 w-16 shrink-0" aria-hidden>
+            {/* bow */}
+            <span className="absolute -top-3 left-1/2 h-4 w-5 -translate-x-[95%] rotate-[-25deg] rounded-full border-[3px] border-[#e9b949]" />
+            <span className="absolute -top-3 left-1/2 h-4 w-5 -translate-x-[5%] rotate-[25deg] rounded-full border-[3px] border-[#e9b949]" />
+            {/* box with a gold ribbon */}
+            <span
+              className="absolute inset-0 overflow-hidden rounded-xl shadow-lg shadow-red-950/50 ring-1 ring-white/15"
+              style={{ background: "linear-gradient(135deg, #e0303d, #8d0b16)" }}
+            >
+              <span className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2 bg-[#e9b949]" />
+              <span className="absolute inset-x-0 top-[38%] h-3 bg-[#e9b949]" />
+            </span>
+            <span className="absolute -top-1 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#f3cd6a] ring-2 ring-[#c99a2e]" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#e9b949]">Sorteio de Natal</p>
+          {winner ? (
+            <>
+              <p className="mt-1 text-xl font-extrabold text-white">🎉 {winner.username} ganhou o {draw.prize}!</p>
+              <p className="text-sm text-slate-300">Sorteado entre as {state.participants} pessoas que escreveram uma carta. Parabéns e feliz Natal! 🎄</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-xl font-extrabold text-white">Escreveu uma carta? Você concorre a um {draw.prize}!</p>
+              <p className="text-sm text-slate-300">
+                O sorteio é no dia 25, a partir das {draw.hour}h, entre todos que escreveram uma carta. O resultado sai no servidor do Discord. 🎁
+              </p>
+            </>
+          )}
+        </div>
+        {!winner && state.phase === "writing" && state.letter && (
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#1d6b3a]/40 px-3 py-1.5 text-xs font-bold text-[#7ff0a8] ring-1 ring-[#3ddc84]/40">
+            <Check className="h-3.5 w-3.5" />
+            Você está concorrendo
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -371,6 +428,7 @@ export default function Christmas() {
         </section>
 
         {state?.phase === "writing" && <Steps />}
+        {state && state.phase !== "soon" && <Giveaway state={state} />}
         {body}
       </div>
     </>
