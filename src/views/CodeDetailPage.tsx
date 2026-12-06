@@ -85,6 +85,27 @@ const LANGUAGES = [
   { value: "kotlin", label: "Kotlin" },
 ];
 
+/** Tells the API someone is viewing the code; it decides whether that's a new view. */
+async function registerCodeView(codeId: string): Promise<boolean> {
+  try {
+    const token = localStorage.getItem("token");
+    // Random id that tells logged-out visitors apart.
+    let visitorId = localStorage.getItem("visitorId");
+    if (!visitorId) {
+      visitorId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("visitorId", visitorId);
+    }
+    const res = await fetch(`/api/public/codes/${codeId}/view`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ visitorId }),
+    });
+    return res.ok && (await res.json()).counted === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function CodeDetailPage({ id, user, refreshUser, showToast }: CodeDetailPageProps) {
   const router = useRouter();
   const [codeData, setCodeData] = useState<CodeDetail | null>(null);
@@ -122,6 +143,31 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
   useEffect(() => {
     fetchCodeDetails();
   }, [id]);
+
+  // Counts the view only after a few seconds with the page actually on screen.
+  const loadedId = codeData?.id;
+  useEffect(() => {
+    if (!loadedId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const send = () => {
+      document.removeEventListener("visibilitychange", schedule);
+      registerCodeView(loadedId).then((counted) => {
+        if (counted) setCodeData((prev) => (prev?.id === loadedId ? { ...prev, views: prev.views + 1 } : prev));
+      });
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") timer = setTimeout(send, 3000);
+    };
+
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [loadedId]);
 
   const handleBuy = async () => {
     if (!user) {
