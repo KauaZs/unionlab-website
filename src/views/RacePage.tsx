@@ -1,534 +1,275 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trophy, Flame, AlertTriangle } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { AlertTriangle, Check, Flag, Handshake, Loader2, RotateCcw, Trophy } from "lucide-react";
 import { Button } from "../components/ui/button";
-import { Badge } from "../components/ui/badge";
+import RaceGame from "../components/race/RaceGame";
+import Track from "../components/race/Track";
 import { startLogin } from "@/lib/api";
-
-interface Player {
-  id: string;
-  username: string;
-  avatar: string | null;
-  ready: boolean;
-  position: number;
-}
-
-interface RaceData {
-  id: string;
-  playerA: Player;
-  playerB: Player;
-  bet: number;
-  status: "pending" | "accepted" | "active" | "completed" | "cancelled" | "expired";
-  winnerId?: string;
-}
+import { avatarUrl, COLORS, raceAction, type RaceData } from "@/lib/race";
+import { cn } from "@/lib/utils";
 
 interface RacePageProps {
   raceId: string;
-  user: {
-    id: string;
-    username: string;
-    avatar: string | null;
-    unicoins: number;
-  } | null;
+  user: { id: string; username: string; avatar: string | null; unicoins: number } | null;
   onUpdateUser: () => void;
   showToast: (msg: string, type: "success" | "error" | "info") => void;
 }
 
+/** How long to wait between refreshes; null stops them. */
+const POLL_MS: Record<RaceData["status"], number | null> = {
+  pending: 1200,
+  accepted: 1000,
+  active: 350,
+  // Keeps going so a rematch request shows up.
+  completed: 3000,
+  cancelled: null,
+  expired: null,
+};
+
+const CLOSED: Record<string, string> = {
+  expired: "O convite expirou depois de 5 minutos sem resposta. Nenhuma Unicoin foi descontada.",
+  declined: "O desafio foi recusado. Nenhuma Unicoin foi descontada.",
+  withdrawn: "O desafiante cancelou o convite. Nenhuma Unicoin foi descontada.",
+  left: "Um dos jogadores saiu antes da largada. As apostas foram devolvidas.",
+  timeout: "A corrida não começou ou não terminou a tempo. As apostas foram devolvidas.",
+};
+
+const formatCoins = (n: number) => n.toLocaleString("pt-BR");
+
+function Countdown({ deadline, serverNow }: { deadline: number; serverNow: () => number }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const update = () => setLeft(Math.max(0, Math.ceil((deadline - serverNow()) / 1000)));
+    update();
+    const timer = setInterval(update, 500);
+    return () => clearInterval(timer);
+  }, [deadline, serverNow]);
+  if (left === null) return null;
+  return <span className="font-mono font-bold tabular-nums text-white">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>;
+}
+
 export default function RacePage({ raceId, user, onUpdateUser, showToast }: RacePageProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
   const [race, setRace] = useState<RaceData | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [cooldown, setCooldown] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [record, setRecord] = useState<{ a: number; b: number } | null>(null);
 
-  const fetchRaceData = () => {
-    fetch(`/api/public/races/${raceId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Corrida não encontrada");
-        return res.json();
-      })
-      .then((data) => {
-        setRace(data as RaceData);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoading(false);
-      });
-  };
+  const clock = useRef({ offset: 0, rtt: Infinity });
+  const serverNow = useCallback(() => Date.now() + clock.current.offset, []);
 
-  // Poll status every 600ms while race is pending, accepted, or active
+  // Answers can arrive out of order; never go back in time.
+  const apply = useCallback((next: RaceData) => setRace((prev) => (prev && prev.id === next.id && prev.now > next.now ? prev : next)), []);
+
   useEffect(() => {
-    fetchRaceData();
-    const interval = setInterval(() => {
-      if (race?.status === "completed" || race?.status === "cancelled") {
-        clearInterval(interval);
-        return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      let delay: number | null = 2000;
+      try {
+        const sent = Date.now();
+        const res = await fetch(`/api/public/races/${raceId}`);
+        const received = Date.now();
+        if (stopped) return;
+        if (res.status === 404) return setMissing(true);
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as RaceData;
+        // The quickest answer gives the most accurate clock.
+        if (received - sent < clock.current.rtt) clock.current = { offset: data.now - (sent + received) / 2, rtt: received - sent };
+        apply(data);
+        delay = POLL_MS[data.status];
+      } catch {
+        // Connection hiccup: try again.
       }
-      fetchRaceData();
-    }, 600);
+      if (!stopped && delay !== null) timer = setTimeout(load, delay);
+    };
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [raceId, apply]);
 
-    return () => clearInterval(interval);
-  }, [raceId, race?.status]);
+  const status = race?.status;
+  useEffect(() => {
+    if (status !== "pending" && status !== "completed") return;
+    fetch(`/api/public/races/${raceId}/record`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setRecord)
+      .catch(() => undefined);
+  }, [raceId, status]);
 
-  const handleAccept = () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+  // Bets are taken, paid or given back when the status changes.
+  const lastStatus = useRef(status);
+  useEffect(() => {
+    if (lastStatus.current && status !== lastStatus.current) onUpdateUser();
+    lastStatus.current = status;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the status changes
+  }, [status]);
 
-    setSubmitting(true);
-    fetch(`/api/public/races/${raceId}/accept`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erro ao aceitar corrida");
-        return data;
-      })
-      .then(() => {
-        showToast("Você aceitou o desafio! Prepare-se para correr.", "success");
-        onUpdateUser();
-        fetchRaceData();
-      })
-      .catch((err: any) => {
-        showToast(err.message || "Erro ao aceitar corrida.", "error");
-      })
-      .finally(() => {
-        setSubmitting(false);
-      });
+  const act = async (run: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await run();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Algo deu errado.", "error");
+    } finally {
+      setBusy(false);
+    }
   };
+  const send = (action: string, body?: object) => act(async () => apply(await raceAction(raceId, action, body)));
+  const rematch = () =>
+    act(async () => {
+      const { id } = await raceAction<{ id: string }>(raceId, "rematch");
+      router.push(`/race/${id}`);
+    });
 
-  const handleCancel = () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    setSubmitting(true);
-    fetch(`/api/public/races/${raceId}/cancel`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erro ao recusar corrida");
-        return data;
-      })
-      .then(() => {
-        showToast("Desafio de corrida cancelado/recusado.", "info");
-        fetchRaceData();
-      })
-      .catch((err: any) => {
-        showToast(err.message || "Erro ao recusar corrida.", "error");
-      })
-      .finally(() => {
-        setSubmitting(false);
-      });
-  };
-
-  const handleReady = () => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    setSubmitting(true);
-    fetch(`/api/public/races/${raceId}/ready`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Erro ao alterar estado de pronto");
-        return data;
-      })
-      .then(() => {
-        fetchRaceData();
-      })
-      .catch((err: any) => {
-        showToast(err.message || "Erro ao alterar estado de pronto.", "error");
-      })
-      .finally(() => {
-        setSubmitting(false);
-      });
-  };
-
-  const handleAccelerate = () => {
-    if (cooldown) return;
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    fetch(`/api/public/races/${raceId}/accelerate`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (res.status === 429) {
-          setCooldown(true);
-          setTimeout(() => setCooldown(false), 300);
-          return;
-        }
-        if (!res.ok) throw new Error(data.error || "Erro ao acelerar");
-        return data;
-      })
-      .then((data) => {
-        if (data) {
-          setRace((prev) => {
-            if (!prev) return null;
-            return {
-              ...prev,
-              playerA: { ...prev.playerA, position: data.playerAPosition },
-              playerB: { ...prev.playerB, position: data.playerBPosition },
-              status: data.status,
-              winnerId: data.winnerId,
-            };
-          });
-          if (data.status === "completed") {
-            onUpdateUser();
-            showToast("A corrida terminou!", "info");
-          }
-        }
-      })
-      .catch((err: any) => {
-        showToast(err.message || "Erro ao acelerar.", "error");
-      });
-  };
-
-  const getAvatarUrl = (id: string, hash: string | null) => {
-    if (!hash) return "https://cdn.discordapp.com/embed/avatars/0.png";
-    return `https://cdn.discordapp.com/avatars/${id}/${hash}.png`;
-  };
-
-  if (loading) {
+  if (missing) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <span className="w-10 h-10 border-4 border-slate-900 border-b-white rounded-full animate-spin"></span>
+      <div className="mx-auto max-w-md space-y-4 py-16 text-center">
+        <AlertTriangle className="mx-auto h-12 w-12 text-red-500" />
+        <h1 className="text-xl font-bold text-white">Corrida não encontrada</h1>
+        <Button onClick={() => router.push("/")} variant="outline">Voltar para o início</Button>
       </div>
     );
   }
-
   if (!race) {
     return (
-      <div className="max-w-md mx-auto text-center space-y-4 py-12">
-        <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-        <h2 className="text-xl font-bold text-white">Corrida Não Encontrada</h2>
-        <p className="text-slate-400 text-xs">Esta sala de corrida expirou ou o ID fornecido é inválido.</p>
-        <Button onClick={() => router.push("/")} variant="outline" className="w-full">
-          Voltar para Home
-        </Button>
+      <div className="flex min-h-[400px] items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-zinc-500" />
       </div>
     );
   }
 
-  if (!user) {
-    return (
-      <div className="max-w-md mx-auto text-center space-y-6 py-12">
-        <div className="w-16 h-16 rounded-full bg-zinc-950 border border-slate-900 flex items-center justify-center mx-auto shadow-md">
-          <Flame className="w-8 h-8 text-orange-500 animate-pulse" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold text-white">Autenticação Necessária</h2>
-          <p className="text-slate-400 text-xs leading-relaxed">
-            Você precisa estar conectado com a sua conta do Discord para participar ou assistir a este duelo de velocidade valendo Unicoins.
-          </p>
-        </div>
-        <Button
-          onClick={() => {
-            startLogin();
-          }}
-          variant="premium"
-          className="w-full h-10 font-bold text-xs"
-        >
-          Entrar com o Discord
-        </Button>
-        <Button onClick={() => router.push("/")} variant="outline" className="w-full h-10 font-bold text-xs">
-          Voltar para a Home
-        </Button>
-      </div>
-    );
-  }
+  const isA = user?.id === race.playerA.id;
+  const isB = user?.id === race.playerB.id;
+  const me = isA ? race.playerA : isB ? race.playerB : null;
+  const winner = race.winnerId === race.playerA.id ? race.playerA : race.winnerId === race.playerB.id ? race.playerB : null;
+  const prize = formatCoins(race.bet * 2);
 
-  const isPlayer = user && (user.id === race.playerA.id || user.id === race.playerB.id);
-  const myPlayer = user.id === race.playerA.id ? race.playerA : user.id === race.playerB.id ? race.playerB : null;
+  const versus = (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 sm:gap-8">
+      {[race.playerA, race.playerB].map((player, i) => (
+        <div key={player.id} className={cn("min-w-0 text-center", i === 1 && "order-3")}>
+          <img src={avatarUrl(player)} alt="" className="mx-auto h-20 w-20 rounded-full border-4 object-cover sm:h-28 sm:w-28" style={{ borderColor: COLORS[i] }} />
+          <p className="mt-3 truncate text-base font-extrabold text-white sm:text-lg">{player.username}</p>
+          {race.status === "accepted" ? (
+            <p className={cn("mt-1 inline-flex items-center gap-1 text-sm font-bold", player.ready ? "text-emerald-400" : "text-zinc-500")}>
+              {player.ready && <Check className="h-4 w-4" />}
+              {player.ready ? "Pronto" : "Aguardando"}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-zinc-400">{i === 0 ? "Desafiante" : "Desafiado"}</p>
+          )}
+        </div>
+      ))}
+      <div className="order-2 self-center pb-12 text-center">
+        <p className="text-3xl font-black italic text-zinc-600 sm:text-5xl">VS</p>
+        {record && record.a + record.b > 0 && <p className="mt-1 whitespace-nowrap text-sm font-bold text-zinc-400">{record.a} x {record.b}</p>}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
-      {/* Title Header */}
-      <div className="flex flex-col items-center text-center space-y-4 max-w-xl mx-auto">
-        <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow-md">
-          <Flame className="w-5 h-5 text-orange-500" />
-        </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white font-sans">
-          Duelo de Velocidade
-        </h1>
-        <p className="text-slate-400 text-sm">
-          Apostando <span className="text-amber-400 font-extrabold">{race.bet} unicoins</span> de pote acumulado!
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div className="text-center">
+        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Corrida</h1>
+        <p className="mt-1 text-base text-zinc-400">
+          Valendo <span className="font-extrabold text-amber-400">{prize} Unicoins</span>
         </p>
       </div>
 
-      {/* VIEW: PENDING */}
-      {race.status === "pending" && (
-        <Card className="border border-slate-900 bg-slate-950/10">
-          <CardHeader className="text-center p-6 pb-2">
-            <CardTitle className="text-base font-bold text-slate-200">Desafio Pendente</CardTitle>
-            <CardDescription className="text-xs">
-              Aguardando o oponente aceitar os termos da aposta.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 text-center space-y-6">
-            <div className="flex items-center justify-center gap-12">
-              {/* Player A */}
-              <div className="space-y-2 text-center">
-                <img
-                  src={getAvatarUrl(race.playerA.id, race.playerA.avatar)}
-                  alt={race.playerA.username}
-                  className="w-16 h-16 rounded-full border border-slate-900 object-cover mx-auto"
-                />
-                <span className="text-xs font-bold text-slate-200 block">{race.playerA.username}</span>
-                <Badge variant="default" className="bg-zinc-900 text-zinc-400 text-[9px] font-bold">Desafiante</Badge>
-              </div>
-
-              <div className="text-2xl font-black text-slate-700">VS</div>
-
-              {/* Player B */}
-              <div className="space-y-2 text-center">
-                <img
-                  src={getAvatarUrl(race.playerB.id, race.playerB.avatar)}
-                  alt={race.playerB.username}
-                  className="w-16 h-16 rounded-full border border-slate-900 object-cover mx-auto"
-                />
-                <span className="text-xs font-bold text-slate-200 block">{race.playerB.username}</span>
-                <Badge variant="default" className="bg-zinc-900 text-zinc-400 text-[9px] font-bold">Desafiado</Badge>
-              </div>
-            </div>
-
-            {/* Actions */}
-            {user?.id === race.playerB.id ? (
-              <div className="flex gap-4 max-w-sm mx-auto pt-4">
-                <Button onClick={handleAccept} disabled={submitting} variant="premium" className="w-1/2 font-extrabold text-xs">
-                  Aceitar Aposta
-                </Button>
-                <Button onClick={handleCancel} disabled={submitting} variant="destructive" className="w-1/2 font-extrabold text-xs">
-                  Recusar
-                </Button>
-              </div>
-            ) : user?.id === race.playerA.id ? (
-              <div className="space-y-3 max-w-sm mx-auto pt-4">
-                <p className="text-xs text-slate-500 font-medium">Aguardando {race.playerB.username} aceitar o desafio no site...</p>
-                <Button onClick={handleCancel} disabled={submitting} variant="outline" className="w-full text-xs font-bold h-9">
-                  Cancelar Desafio
-                </Button>
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500 pt-4 font-medium">Você é um espectador. Aguardando aceitação do desafio...</p>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* VIEW: ACCEPTED (Lobby/Ready phase) */}
-      {race.status === "accepted" && (
-        <Card className="border border-slate-900 bg-slate-950/10">
-          <CardHeader className="text-center p-6 pb-2">
-            <CardTitle className="text-base font-bold text-slate-200">Sala de Espera</CardTitle>
-            <CardDescription className="text-xs">
-              Ambos os jogadores devem marcar "Pronto" para iniciar a corrida.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 text-center space-y-8">
-            <div className="flex items-center justify-center gap-16">
-              {/* Player A */}
-              <div className="space-y-3 text-center">
-                <img
-                  src={getAvatarUrl(race.playerA.id, race.playerA.avatar)}
-                  alt={race.playerA.username}
-                  className="w-16 h-16 rounded-full border border-slate-900 object-cover mx-auto"
-                />
-                <span className="text-xs font-bold text-slate-200 block">{race.playerA.username}</span>
-                {race.playerA.ready ? (
-                  <Badge variant="success">PRONTO</Badge>
-                ) : (
-                  <Badge variant="default" className="bg-zinc-900 text-zinc-500 border-zinc-800">AGUARDANDO</Badge>
-                )}
-              </div>
-
-              {/* Player B */}
-              <div className="space-y-3 text-center">
-                <img
-                  src={getAvatarUrl(race.playerB.id, race.playerB.avatar)}
-                  alt={race.playerB.username}
-                  className="w-16 h-16 rounded-full border border-slate-900 object-cover mx-auto"
-                />
-                <span className="text-xs font-bold text-slate-200 block">{race.playerB.username}</span>
-                {race.playerB.ready ? (
-                  <Badge variant="success">PRONTO</Badge>
-                ) : (
-                  <Badge variant="default" className="bg-zinc-900 text-zinc-500 border-zinc-800">AGUARDANDO</Badge>
-                )}
-              </div>
-            </div>
-
-            {/* Toggle Ready button */}
-            {isPlayer ? (
-              <div className="max-w-xs mx-auto pt-4">
-                <Button
-                  onClick={handleReady}
-                  disabled={submitting}
-                  variant={myPlayer?.ready ? "outline" : "premium"}
-                  className="w-full text-xs font-extrabold h-10"
-                >
-                  {myPlayer?.ready ? "Cancelar Pronto" : "Ficar Pronto 🏎️"}
-                </Button>
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500 pt-4 font-medium">Aguardando os competidores se prepararem...</p>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* VIEW: ACTIVE (The actual Race game!) */}
-      {race.status === "active" && (
-        <div className="space-y-8">
-          <Card className="border border-slate-900 bg-slate-950/10 overflow-hidden">
-            <CardContent className="p-8 space-y-8">
-              
-              {/* Race Track Container */}
-              <div className="space-y-6 bg-slate-950/40 border border-slate-900 rounded-3xl p-6 relative">
-                
-                {/* Lane 1: Player A */}
-                <div className="relative h-12 flex items-center border-b border-dashed border-slate-900/60 pb-3">
-                  <div className="absolute left-0 text-[10px] font-bold text-slate-500 tracking-wider">LANE 1</div>
-                  <div
-                    className="absolute h-10 flex items-center transition-all duration-200"
-                    style={{ left: `calc(${race.playerA.position}% - 24px)`, marginLeft: '40px', width: '32px' }}
-                  >
-                    <span className="text-2xl filter drop-shadow-[0_2px_4px_rgba(239,68,68,0.4)]">🏎️</span>
-                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-extrabold text-red-400 bg-slate-950 border border-red-500/10 px-1 py-0 rounded">
-                      {race.playerA.username.split(" ")[0]}
-                    </span>
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-950/80 p-4 sm:p-8">
+        {race.status === "pending" && (
+          <div className="space-y-7">
+            {versus}
+            <div className="mx-auto max-w-sm space-y-4 text-center">
+              {isB ? (
+                <>
+                  <p className="text-sm text-zinc-300">Aceitando, {formatCoins(race.bet)} Unicoins saem da sua conta. Quem vence leva tudo.</p>
+                  <div className="flex gap-3">
+                    <Button onClick={() => send("accept")} disabled={busy} variant="premium" className="h-12 flex-1 text-base font-extrabold">Aceitar</Button>
+                    <Button onClick={() => send("cancel")} disabled={busy} variant="outline" className="h-12 flex-1 text-base font-bold">Recusar</Button>
                   </div>
-                  <div className="absolute right-0 text-slate-700 font-extrabold text-sm select-none pr-2">🏁</div>
-                </div>
-
-                {/* Lane 2: Player B */}
-                <div className="relative h-12 flex items-center pt-3">
-                  <div className="absolute left-0 text-[10px] font-bold text-slate-500 tracking-wider">LANE 2</div>
-                  <div
-                    className="absolute h-10 flex items-center transition-all duration-200"
-                    style={{ left: `calc(${race.playerB.position}% - 24px)`, marginLeft: '40px', width: '32px' }}
-                  >
-                    <span className="text-2xl filter drop-shadow-[0_2px_4px_rgba(245,158,11,0.4)]">🏎️</span>
-                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-extrabold text-amber-400 bg-slate-950 border border-amber-500/10 px-1 py-0 rounded">
-                      {race.playerB.username.split(" ")[0]}
-                    </span>
-                  </div>
-                  <div className="absolute right-0 text-slate-700 font-extrabold text-sm select-none pr-2">🏁</div>
-                </div>
-
-              </div>
-
-              {/* User game controls */}
-              {isPlayer ? (
-                <div className="flex flex-col items-center justify-center space-y-4 pt-4">
-                  <button
-                    onClick={handleAccelerate}
-                    disabled={cooldown}
-                    className={`w-40 h-40 rounded-full border-4 border-slate-950 bg-gradient-to-br from-amber-500 to-orange-600 text-black font-black text-sm uppercase tracking-wider shadow-2xl flex flex-col items-center justify-center gap-1 cursor-pointer transition-all duration-100 ${
-                      cooldown ? "opacity-50 scale-95" : "hover:scale-105 active:scale-95"
-                    }`}
-                  >
-                    <Flame className="w-7 h-7 fill-black animate-pulse" />
-                    <span>ACELERAR!</span>
-                  </button>
-
-                  {cooldown && (
-                    <span className="text-xs text-red-500 font-bold flex items-center gap-1 animate-bounce">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      Acelerando muito rápido! Espere o motor esfriar...
-                    </span>
-                  )}
-                </div>
+                </>
               ) : (
-                <div className="text-center py-6 text-slate-500 text-xs font-semibold leading-normal">
-                  Você está assistindo ao duelo ao vivo! Os competidores estão acelerando seus carros.
-                </div>
+                <>
+                  <p className="text-sm text-zinc-300">Aguardando {race.playerB.username} aceitar o desafio.</p>
+                  {isA && <Button onClick={() => send("cancel")} disabled={busy} variant="outline" className="h-11 w-full font-bold">Cancelar desafio</Button>}
+                  {!user && <Button onClick={startLogin} variant="premium" className="h-11 w-full font-bold">É você? Entre com o Discord</Button>}
+                </>
               )}
-
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* VIEW: COMPLETED */}
-      {race.status === "completed" && (
-        <Card className="border border-slate-900 bg-slate-950/10">
-          <CardContent className="p-8 text-center space-y-6">
-            <div className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto shadow-md">
-              <Trophy className="w-8 h-8 text-amber-500" />
+              {race.deadline && <p className="text-sm text-zinc-500">O convite expira em <Countdown deadline={race.deadline} serverNow={serverNow} /></p>}
             </div>
+          </div>
+        )}
 
-            <div className="space-y-1">
-              <h2 className="text-2xl font-black text-white">Corrida Concluída!</h2>
-              <p className="text-xs text-slate-400">
-                O grande vencedor faturou a bolada acumulada de <span className="text-amber-400 font-extrabold">{race.bet * 2} unicoins</span>!
+        {race.status === "accepted" && (
+          <div className="space-y-7">
+            {versus}
+            <div className="mx-auto max-w-sm space-y-4 text-center">
+              <p className="text-sm text-zinc-300">
+                Na corrida, troque de marcha quando o ponteiro passar no <b className="text-emerald-400">verde</b>. Se errar, o motor afoga.
+              </p>
+              {me ? (
+                <>
+                  <Button onClick={() => send("ready", { ready: !me.ready })} disabled={busy} variant={me.ready ? "outline" : "premium"} className="h-12 w-full text-base font-extrabold">
+                    {me.ready ? "Esperar mais um pouco" : "Estou pronto"}
+                  </Button>
+                  <button onClick={() => send("cancel")} disabled={busy} className="text-sm font-semibold text-zinc-400 underline hover:text-white">Sair e devolver as apostas</button>
+                </>
+              ) : (
+                !user && <Button onClick={startLogin} variant="premium" className="h-11 w-full font-bold">É você? Entre com o Discord</Button>
+              )}
+              {race.deadline && <p className="text-sm text-zinc-500">A largada precisa acontecer em <Countdown deadline={race.deadline} serverNow={serverNow} /></p>}
+            </div>
+          </div>
+        )}
+
+        {race.status === "active" && <RaceGame race={race} userId={user?.id} serverNow={serverNow} onRace={apply} />}
+
+        {race.status === "completed" && (
+          <div className="space-y-6 text-center">
+            {winner ? <Trophy className="mx-auto h-14 w-14 text-amber-400" /> : <Handshake className="mx-auto h-14 w-14 text-zinc-300" />}
+            <div>
+              <h2 className="text-3xl font-black text-white">{!winner ? "Empate!" : me ? (winner.id === me.id ? "Você venceu!" : "Você perdeu") : `${winner.username} venceu!`}</h2>
+              <p className="mt-1 text-base text-zinc-400">
+                {!winner ? "As apostas foram devolvidas." : me && winner.id === me.id ? `+${prize} Unicoins na sua conta.` : `${winner.username} levou ${prize} Unicoins.`}
               </p>
             </div>
-
-            {/* Winner Details Card */}
-            <div className="bg-zinc-950 border border-slate-900 rounded-2xl p-6 max-w-sm mx-auto space-y-4">
-              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Grande Campeão</span>
-              {race.winnerId === race.playerA.id ? (
-                <div className="space-y-2">
-                  <img
-                    src={getAvatarUrl(race.playerA.id, race.playerA.avatar)}
-                    alt={race.playerA.username}
-                    className="w-14 h-14 rounded-full border border-slate-900 object-cover mx-auto ring-4 ring-amber-500/20"
-                  />
-                  <span className="text-sm font-black text-white block">{race.playerA.username}</span>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <img
-                    src={getAvatarUrl(race.playerB.id, race.playerB.avatar)}
-                    alt={race.playerB.username}
-                    className="w-14 h-14 rounded-full border border-slate-900 object-cover mx-auto ring-4 ring-amber-500/20"
-                  />
-                  <span className="text-sm font-black text-white block">{race.playerB.username}</span>
-                </div>
+            {race.playerA.lane && race.playerB.lane && (
+              <Track players={[race.playerA, race.playerB]} progress={[race.playerA.lane.progress, race.playerB.lane.progress]} winnerId={race.winnerId} />
+            )}
+            {winner?.lane?.finishedAt != null && (
+              <p className="flex flex-wrap items-center justify-center gap-1.5 text-sm text-zinc-400">
+                <Flag className="h-4 w-4" />
+                Tempo: <b className="text-white">{(winner.lane.finishedAt / 1000).toFixed(2).replace(".", ",")}s</b>
+                {record && record.a + record.b > 0 && <span>· {race.playerA.username} {record.a} x {record.b} {race.playerB.username}</span>}
+              </p>
+            )}
+            <div className="mx-auto flex max-w-sm gap-3">
+              {me && (
+                <Button onClick={rematch} disabled={busy} variant="premium" className="h-12 flex-1 gap-2 text-base font-extrabold">
+                  <RotateCcw className="h-5 w-5" />
+                  {race.rematchId ? "Ver revanche" : "Revanche"}
+                </Button>
               )}
+              <Button onClick={() => router.push("/")} variant="outline" className="h-12 flex-1 text-base font-bold">Início</Button>
             </div>
+          </div>
+        )}
 
-            <div className="pt-4 max-w-xs mx-auto">
-              <Button onClick={() => router.push("/")} variant="outline" className="w-full text-xs font-bold h-9">
-                Voltar para Home
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* VIEW: CANCELLED / EXPIRED */}
-      {(race.status === "cancelled" || race.status === "expired") && (
-        <Card className="border border-slate-900 bg-slate-950/10">
-          <CardContent className="p-8 text-center space-y-4">
-            <AlertTriangle className="w-12 h-12 text-zinc-600 mx-auto" />
-            <h3 className="font-bold text-base text-slate-200 font-sans">
-              {race.status === "expired" ? "Desafio Expirado" : "Desafio Cancelado"}
-            </h3>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto leading-normal">
-              {race.status === "expired"
-                ? "Este convite de desafio expirou após o tempo limite de 5 minutos sem ser aceito."
-                : "Esta corrida foi recusada pelo oponente ou cancelada por um dos participantes. Nenhuma Unicoin foi debitada."}
-            </p>
-            <div className="pt-4 max-w-xs mx-auto">
-              <Button onClick={() => router.push("/")} variant="outline" className="w-full text-xs font-bold h-9">
-                Voltar para Home
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {(race.status === "cancelled" || race.status === "expired") && (
+          <div className="space-y-4 py-4 text-center">
+            <AlertTriangle className="mx-auto h-12 w-12 text-zinc-500" />
+            <h2 className="text-xl font-bold text-white">{race.status === "expired" ? "Desafio expirado" : "Corrida cancelada"}</h2>
+            <p className="mx-auto max-w-sm text-sm text-zinc-400">{CLOSED[race.status === "expired" ? "expired" : race.endReason ?? ""] ?? "Esta corrida foi cancelada."}</p>
+            <Button onClick={() => router.push("/")} variant="outline">Voltar para o início</Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

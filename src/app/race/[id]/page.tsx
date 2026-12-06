@@ -14,17 +14,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const race = await res.json();
 
     return {
-      title: `Duelo de Velocidade - Union Lab`,
-      description: `Acompanhe a disputa ativa valendo Unicoins entre ${race.playerA.username} e ${race.playerB.username}!`,
+      title: `Corrida - Union Lab`,
+      description: `${race.playerA.username} vs ${race.playerB.username}, valendo ${race.bet * 2} Unicoins!`,
       openGraph: {
-        title: `Duelo de Velocidade - Union Lab`,
-        description: `Acompanhe a disputa ativa valendo Unicoins entre ${race.playerA.username} e ${race.playerB.username}!`,
+        title: `Corrida - Union Lab`,
+        description: `${race.playerA.username} vs ${race.playerB.username}, valendo ${race.bet * 2} Unicoins!`,
       },
     };
   } catch (e) {
     return {
-      title: "Duelo de Velocidade - Union Lab",
-      description: "Acompanhe disputas de velocidade entre membros da comunidade valendo Unicoins.",
+      title: "Corrida - Union Lab",
+      description: "Corridas entre membros da comunidade valendo Unicoins.",
     };
   }
 }

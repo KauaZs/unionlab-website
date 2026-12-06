@@ -10,6 +10,7 @@ export default function RaceClient({ params }: { params: Promise<{ id: string }>
 
   return (
     <RacePage
+      key={raceId}
       raceId={raceId}
       user={user}
       onUpdateUser={refreshUser}
