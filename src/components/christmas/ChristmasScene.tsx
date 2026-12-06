@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
+import { cn } from "@/lib/utils";
 
 const BULB_COLORS = ["#ff3b3b", "#ffd23f", "#3ddc84", "#4cc9f0", "#ff7eb6"];
 
@@ -21,10 +22,13 @@ const FLAKES = Array.from({ length: 70 }, () => ({
   opacity: 0.35 + rand() * 0.6,
 }));
 
+/** Phones get only the first few flakes: every one is an animated layer for the GPU. */
+const PHONE_FLAKES = 16;
+
 const STARS = Array.from({ length: 60 }, () => ({ left: rand() * 100, top: rand() * 55, size: 1 + rand() * 1.8, opacity: 0.25 + rand() * 0.6 }));
 
 /** String of Christmas lights hanging across the top. */
-export function ChristmasLights({ count = 22, className }: { count?: number; className?: string }) {
+export const ChristmasLights = memo(function ChristmasLights({ count = 22, className }: { count?: number; className?: string }) {
   return (
     <div className={className} aria-hidden>
       <svg viewBox="0 0 1000 70" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[60px] w-full">
@@ -49,10 +53,13 @@ export function ChristmasLights({ count = 22, className }: { count?: number; cla
       </div>
     </div>
   );
-}
+});
 
-/** Night sky, falling snow and snowy hills behind the Christmas pages. */
-export default function ChristmasScene() {
+/**
+ * Night sky, falling snow and snowy hills behind the Christmas pages.
+ * `calm` stops the snow on phones, so typing a letter stays smooth on weak ones.
+ */
+function ChristmasScene({ calm = false }: { calm?: boolean }) {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, #050e1f 0%, #0b2142 55%, #12355a 100%)" }} />
@@ -67,7 +74,7 @@ export default function ChristmasScene() {
       {FLAKES.map((f, i) => (
         <span
           key={i}
-          className="xmas-flake"
+          className={cn("xmas-flake", (calm || i >= PHONE_FLAKES) && "max-lg:hidden")}
           style={
             {
               left: `${f.left}%`,
@@ -77,7 +84,6 @@ export default function ChristmasScene() {
               animationDuration: `${f.duration}s`,
               animationDelay: `${f.delay}s`,
               "--drift": `${f.drift}px`,
-              filter: f.size > 5 ? "blur(1px)" : undefined,
             } as CSSProperties
           }
         />
@@ -85,3 +91,5 @@ export default function ChristmasScene() {
     </div>
   );
 }
+
+export default memo(ChristmasScene);

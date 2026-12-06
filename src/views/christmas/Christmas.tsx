@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Gift, Loader2, LogIn, LogOut, Mail, PenLine, Send, Sparkles, TreePine, Trash2, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -41,7 +41,7 @@ function Countdown({ target }: { target: string }) {
   return (
     <div className="flex justify-center gap-2 sm:gap-3" aria-label="Tempo até a entrega das cartas">
       {parts.map((p) => (
-        <div key={p.label} className="w-[4.5rem] rounded-2xl border border-white/15 bg-white/10 py-3 text-center backdrop-blur-sm sm:w-24">
+        <div key={p.label} className="w-[4.5rem] rounded-2xl border border-white/15 bg-white/10 py-3 text-center sm:w-24">
           <p className="text-3xl font-black tabular-nums text-white sm:text-4xl">{String(p.value).padStart(2, "0")}</p>
           <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">{p.label}</p>
         </div>
@@ -50,7 +50,7 @@ function Countdown({ target }: { target: string }) {
   );
 }
 
-function Steps() {
+const Steps = memo(function Steps() {
   const steps = [
     { icon: PenLine, title: "Escreva", text: "Até 24/12, escreva sua carta aqui no site e veja como ela vai ficar." },
     { icon: Sparkles, title: "O sorteio", text: "À meia-noite do Natal, o Papai Noel embaralha as cartas entre os participantes." },
@@ -59,7 +59,7 @@ function Steps() {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {steps.map((s, i) => (
-        <div key={s.title} className="rounded-2xl border border-white/10 bg-[#0b1d36]/70 p-4 backdrop-blur-sm">
+        <div key={s.title} className="rounded-2xl border border-white/10 bg-[#0b1d36]/90 p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c1121f] text-sm font-black text-white shadow-lg shadow-red-900/40">{i + 1}</span>
             <s.icon className="h-5 w-5 text-[#e9b949]" />
@@ -70,10 +70,10 @@ function Steps() {
       ))}
     </div>
   );
-}
+});
 
 /** Nitro giveaway: the prize before the draw, the winner after it. */
-function Giveaway({ state }: { state: ChristmasState }) {
+const Giveaway = memo(function Giveaway({ state }: { state: ChristmasState }) {
   const draw = state.draw;
   if (!draw) return null;
   const winner = draw.winner;
@@ -139,10 +139,10 @@ function Giveaway({ state }: { state: ChristmasState }) {
       </div>
     </div>
   );
-}
+});
 
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("rounded-3xl border border-white/10 bg-[#081629]/80 p-5 shadow-2xl shadow-black/40 backdrop-blur-md sm:p-7", className)}>{children}</div>;
+  return <div className={cn("rounded-3xl border border-white/10 bg-[#081629]/95 p-5 shadow-2xl shadow-black/40 sm:p-7", className)}>{children}</div>;
 }
 
 /** Closed envelope that leads to a letter. */
@@ -173,6 +173,8 @@ export default function Christmas() {
   const [state, setState] = useState<ChristmasState | null>(null);
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState("");
+  // The preview may lag behind the typing on slow phones; the text box never does.
+  const preview = useDeferredValue(draft);
   const [accepted, setAccepted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -248,6 +250,8 @@ export default function Christmas() {
   const min = state?.limits.min ?? 10;
   const tooShort = draft.trim().length < min;
   const unchanged = state?.letter?.message === draft.trim();
+
+  const editing = !!user && !!authToken && state?.phase === "writing" && (!!state.letter || accepted);
 
   let body: React.ReactNode;
   if (error) {
@@ -412,7 +416,7 @@ export default function Christmas() {
 
         <div className="pt-4 lg:pt-2">
           <p className="mb-5 text-center text-xs font-extrabold uppercase tracking-[0.2em] text-white/60">Prévia da sua carta</p>
-          <LetterPaper senderName={myName} senderAvatar={myAvatar} receiverName="alguém especial 🎁" message={draft} year={year} />
+          <LetterPaper senderName={myName} senderAvatar={myAvatar} receiverName="alguém especial 🎁" message={preview} year={year} />
         </div>
       </div>
     );
@@ -420,7 +424,7 @@ export default function Christmas() {
 
   return (
     <>
-      <ChristmasScene />
+      <ChristmasScene calm={editing} />
       <div className="relative z-10 -mt-2 space-y-10 pb-24">
         <section className="relative overflow-hidden rounded-3xl px-4 pb-10 pt-20 text-center">
           <ChristmasLights className="absolute inset-x-0 top-0 h-16" />

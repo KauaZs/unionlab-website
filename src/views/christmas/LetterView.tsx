@@ -82,7 +82,7 @@ export default function LetterView({ id }: { id: string }) {
   let content: React.ReactNode;
   if (!user || !authToken) {
     content = (
-      <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#081629]/80 p-7 text-center backdrop-blur-md">
+      <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#081629]/95 p-7 text-center">
         <p className="text-xl font-extrabold text-white">Esta carta é só pra quem a recebeu 💌</p>
         <p className="mt-1 text-sm text-slate-300">Entre com o Discord pra abrir.</p>
         <button onClick={startLogin} className="mx-auto mt-5 flex h-11 items-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-black hover:bg-zinc-200">
@@ -93,7 +93,7 @@ export default function LetterView({ id }: { id: string }) {
     );
   } else if (notFound) {
     content = (
-      <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#081629]/80 p-7 text-center backdrop-blur-md">
+      <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#081629]/95 p-7 text-center">
         <MailX className="mx-auto h-10 w-10 text-[#e9b949]" />
         <p className="mt-3 text-xl font-extrabold text-white">Carta não encontrada</p>
         <p className="mt-1 text-sm text-slate-300">Ela pode ser de outra pessoa, ou ainda não ter sido entregue.</p>

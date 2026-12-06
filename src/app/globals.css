@@ -897,8 +897,8 @@ main {
   to { transform: translate3d(var(--drift, 0px), 110vh, 0); }
 }
 @keyframes xmas-twinkle {
-  0%, 100% { opacity: 1; filter: brightness(1.15); }
-  50% { opacity: 0.45; filter: brightness(0.7); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
 @keyframes xmas-flap {
   from { transform: rotateX(0deg); }
@@ -918,6 +918,10 @@ main {
 .xmas-flap { transform-origin: top; animation: xmas-flap 0.7s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
 .xmas-letter-out { animation: xmas-letter-out 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .xmas-wobble { animation: xmas-wobble 2.4s ease-in-out infinite; }
+/* Phones: keep the lights lit but still */
+@media (max-width: 1023px) {
+  .xmas-bulb { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .xmas-flake { display: none; }
   .xmas-bulb, .xmas-wobble { animation: none; }

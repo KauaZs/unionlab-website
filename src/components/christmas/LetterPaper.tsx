@@ -1,6 +1,6 @@
 import "@fontsource-variable/caveat";
 import "@fontsource-variable/playfair-display";
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 export const HAND_FONT = '"Caveat Variable", "Caveat", cursive';
@@ -103,7 +103,7 @@ interface LetterPaperProps {
 }
 
 /** The Christmas letter as HTML, matching the image the bot sends. */
-export default function LetterPaper({ senderName, senderAvatar, receiverName, message, year, className, placeholder }: LetterPaperProps) {
+function LetterPaper({ senderName, senderAvatar, receiverName, message, year, className, placeholder }: LetterPaperProps) {
   const empty = !message.trim();
   return (
     <div className={cn("relative", className)}>
@@ -159,3 +159,6 @@ export default function LetterPaper({ senderName, senderAvatar, receiverName, me
     </div>
   );
 }
+
+/** Memoized: it sits next to the editor and is costly to redraw on every key press. */
+export default memo(LetterPaper);
