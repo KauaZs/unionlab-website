@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { parseJson, startLogin } from "@/lib/api";
 import DiscordIcon from "./DiscordIcon";
 import { DISCORD_INVITE_URL } from "@/lib/site";
+import { FestiveToggle, HeaderLights, SantaHat } from "./christmas/Festive";
 
 interface HeaderProps {
   user: {
@@ -106,9 +107,10 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
   return (
     <header className="sticky top-0 z-50 h-20 w-full border-b border-slate-900 bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-6 md:px-12">
       <div 
-        className="flex items-center gap-2.5 cursor-pointer select-none group"
+        className="relative flex items-center gap-2.5 cursor-pointer select-none group"
         onClick={() => onNavigate("#/")}
       >
+        <SantaHat className="absolute -left-3 -top-3.5 z-10 w-8 -rotate-[24deg]" />
         <img 
           src="/unionlab.png" 
           alt="Union Lab Logo" 
@@ -213,6 +215,7 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
 
       {/* User Actions */}
       <div className="flex items-center gap-4">
+        <FestiveToggle className="hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-900 bg-slate-900/60 transition-colors hover:bg-slate-900/90 sm:flex" />
         <a
           href={DISCORD_INVITE_URL}
           target="_blank"
@@ -338,6 +341,8 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
           <Menu className="w-5 h-5" />
         </button>
       </div>
+      {/* The Christmas pages have their own lights. */}
+      {!currentPath.startsWith("/natal") && <HeaderLights />}
     </header>
   );
 }

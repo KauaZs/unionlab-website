@@ -947,3 +947,10 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .race-dashes, .race-car { animation: none; }
 }
+
+/* Christmas mood for the whole site (see components/christmas/Festive.tsx) */
+.festive-only { display: none !important; }
+html[data-festive="on"] .festive-only { display: block !important; }
+html[data-festive="on"] span.festive-only { display: inline !important; }
+html[data-festive="on"] .festive-hide { display: none; }
+html[data-festive="on"] ::selection { background: rgba(193, 18, 31, 0.55); color: #fff; }

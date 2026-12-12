@@ -10,6 +10,7 @@ import { parseJson } from "@/lib/api";
 import SiteFooter from "@/components/SiteFooter";
 import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_INVITE_URL } from "@/lib/site";
+import { FestiveToggle, Snowfall } from "@/components/christmas/Festive";
 
 interface User {
   id: string;
@@ -178,6 +179,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       <div className="app-container">
         {/* Background Floating Glows */}
         <SiteBackground />
+        {/* The Christmas pages already have their own snow. */}
+        {!pathname?.startsWith("/natal") && <Snowfall />}
 
         {/* HEADER */}
         <Header
@@ -321,6 +324,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Footer */}
+              <FestiveToggle
+                withLabel
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-slate-400 transition-colors hover:bg-slate-900/30 hover:text-white"
+              />
               <div className="border-t border-slate-900 pt-4 text-center">
                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Union Lab v2</span>
               </div>

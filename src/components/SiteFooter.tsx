@@ -1,6 +1,7 @@
 import Link from "next/link";
 import DiscordIcon from "./DiscordIcon";
 import { DISCORD_INVITE_URL } from "@/lib/site";
+import { SnowCap } from "./christmas/Festive";
 
 const LINKS = [
   { href: "/rankings", label: "Rankings" },
@@ -13,7 +14,8 @@ const LINKS = [
 export default function SiteFooter() {
   return (
     <div className="relative z-10 mx-auto mt-8 w-full max-w-[1400px] px-[5%] pb-10">
-      <section className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#5865F2]/25 bg-[#5865F2]/10 p-6 text-center md:flex-row md:p-8 md:text-left">
+      <section className="relative flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#5865F2]/25 bg-[#5865F2]/10 p-6 text-center md:flex-row md:p-8 md:text-left">
+        <SnowCap />
         <div className="flex flex-col items-center gap-4 md:flex-row">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#5865F2] text-white">
             <DiscordIcon className="h-7 w-7" />
@@ -35,7 +37,9 @@ export default function SiteFooter() {
       </section>
 
       <div className="mt-6 flex flex-col items-center justify-between gap-3 text-xs font-semibold text-slate-500 sm:flex-row">
-        <span>Union Lab</span>
+        <span>
+          Union Lab<span className="festive-only"> · Boas festas! 🎄</span>
+        </span>
         <nav aria-label="Links do rodapé" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="transition-colors hover:text-white">

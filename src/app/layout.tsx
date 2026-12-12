@@ -5,6 +5,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/outfit";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import { FESTIVE_SCRIPT } from "@/components/christmas/Festive";
 
 export const metadata: Metadata = {
   title: "Union Lab - Bot List & Community Hub",
@@ -17,7 +18,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className="dark">
+    // The script sets data-festive before React hydrates.
+    <html lang="pt-BR" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: FESTIVE_SCRIPT }} />
+      </head>
       <body className="min-h-screen text-white">
         <AppProvider>{children}</AppProvider>
       </body>
