@@ -11,6 +11,7 @@ import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
 import WrappedBanner from "../components/wrapped/WrappedBanner";
 import ChristmasBanner from "../components/christmas/ChristmasBanner";
+import SeasonBanner from "../components/seasons/SeasonBanner";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -185,8 +186,11 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
         )}
       </section>
 
-      <ChristmasBanner />
-      <WrappedBanner />
+      <div className="space-y-4">
+        <SeasonBanner />
+        <ChristmasBanner />
+        <WrappedBanner />
+      </div>
 
       {activeEvent?.active && (
         <EventBanner name={activeEvent.name} multiplier={activeEvent.multiplier} eventKey={activeEvent.key} progress={activeEvent.progress} />

@@ -100,6 +100,7 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
     const path = currentPath || "/";
     const isEdit = path.startsWith("/projects/") && path.endsWith("/edit");
     if (tab === "home") return path === "/" || path.startsWith("/bot/") || (path.startsWith("/projects/p") && !isEdit);
+    if (tab === "rankings") return path.startsWith("/rankings") || path.startsWith("/temporadas");
     if (tab === "publish") return path === "/addbot" || path === "/projects/new" || isEdit;
     return path === `/${tab}` || path.startsWith(`/${tab}/`);
   };

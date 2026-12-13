@@ -6,6 +6,7 @@ import { Trophy, Bot, Flame, Coins, ShieldAlert, Sparkles, User } from "lucide-r
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { parseJson } from "@/lib/api";
 import SupporterBadge from "@/components/SupporterBadge";
+import SeasonBanner from "@/components/seasons/SeasonBanner";
 
 interface LeaderboardData {
   bots: {
@@ -111,11 +112,15 @@ export default function Leaderboard() {
           <Trophy className="w-6 h-6 text-amber-500" />
         </div>
         <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white font-sans">
-          Mural dos Campeões
+          Rankings
         </h1>
         <p className="text-slate-400 text-xs md:text-sm font-medium leading-relaxed max-w-lg">
           Descubra os robôs e membros que lideram nosso servidor em votos, moedas acumuladas e reputação positiva!
         </p>
+      </div>
+
+      <div className="mx-auto max-w-2xl">
+        <SeasonBanner />
       </div>
 
       {/* Tabs Menu */}
@@ -169,7 +174,7 @@ export default function Leaderboard() {
             </CardTitle>
           </div>
           <CardDescription className="text-xs mt-1">
-            {activeTab === "bots" && "Os robôs mais populares votados pela comunidade nas últimas semanas."}
+            {activeTab === "bots" && "Os bots mais votados pela comunidade na temporada atual."}
             {activeTab === "users" && "Membros mais dedicados e ricos em moedas do ecossistema."}
             {activeTab === "reps" && "Os membros mais confiáveis e apoiados pela nossa comunidade."}
           </CardDescription>

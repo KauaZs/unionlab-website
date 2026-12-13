@@ -18,6 +18,8 @@ import { botAvatarUrl } from "@/components/BotCard";
 import { categoriesOf, categoryForTag } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import SupporterBadge from "@/components/SupporterBadge";
+import SeasonMedal from "@/components/seasons/SeasonMedal";
+import { seasonTitle, type SeasonTrophy } from "@/lib/seasons";
 
 interface BotCommand {
   name: string;
@@ -54,6 +56,8 @@ interface Bot {
   banner?: string | null;
   /** Images of the bot in action. */
   screenshots?: string[];
+  /** Seasons finished on the podium. */
+  trophies?: SeasonTrophy[];
 }
 
 interface Feedback {
@@ -292,6 +296,24 @@ export default function BotProfile({
         </div>
       </section>
 
+      {!!botDetail.trophies?.length && (
+        <section aria-label="Troféus de temporadas" className="flex flex-wrap gap-3">
+          {botDetail.trophies.map((trophy) => (
+            <Link
+              key={trophy.season}
+              href={`/temporadas?t=${trophy.season}`}
+              className={cn("flex items-center gap-3 rounded-2xl border py-2.5 pl-3 pr-5 transition-colors hover:bg-white/[0.06]", trophy.place === 1 ? "border-amber-400/40 bg-amber-400/[0.07]" : "border-slate-800 bg-zinc-950/60")}
+            >
+              <SeasonMedal emblem={trophy.emblem} number={trophy.season} className="h-12" />
+              <span>
+                <span className={cn("block text-sm font-extrabold", trophy.place === 1 ? "text-amber-400" : "text-white")}>{trophy.place === 1 ? "Campeão" : `${trophy.place}º lugar`}</span>
+                <span className="block text-sm text-slate-400">{seasonTitle({ id: trophy.season, name: trophy.name })}</span>
+              </span>
+            </Link>
+          ))}
+        </section>
+      )}
+
       {/* Stats */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className={cn(panel, "flex items-center gap-3 p-4")}>
@@ -300,7 +322,7 @@ export default function BotProfile({
           </span>
           <div>
             <p className="text-xl font-black leading-none text-white">{botDetail.votes.toLocaleString("pt-BR")}</p>
-            <p className="mt-1 text-[11px] font-semibold text-slate-500">votos</p>
+            <p className="mt-1 text-[11px] font-semibold text-slate-500">votos na temporada</p>
           </div>
         </div>
         <div className={cn(panel, "flex items-center gap-3 p-4")}>
