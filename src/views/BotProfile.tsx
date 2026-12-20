@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import SupporterBadge from "@/components/SupporterBadge";
 import SeasonMedal from "@/components/seasons/SeasonMedal";
 import { seasonTitle, type SeasonTrophy } from "@/lib/seasons";
+import VoteReminderToggle from "@/components/VoteReminderToggle";
+import { BotStatus } from "@/components/BotStatus";
 
 interface BotCommand {
   name: string;
@@ -58,6 +60,8 @@ interface Bot {
   screenshots?: string[];
   /** Seasons finished on the podium. */
   trophies?: SeasonTrophy[];
+  /** Minutes offline; null when online. */
+  offlineMinutes?: number | null;
 }
 
 interface Feedback {
@@ -252,16 +256,22 @@ export default function BotProfile({
             <div className="min-w-0 space-y-2.5 pb-1">
               <h1 className="break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{botDetail.username}</h1>
               <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                <BotStatus offlineMinutes={botDetail.offlineMinutes} />
                 <span className="rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-0.5 text-[11px] font-bold text-slate-300">
                   {botDetail.language}
                 </span>
                 {categories.map((c) => {
                   const Icon = c.icon;
                   return (
-                    <span key={c.id} className={cn("flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold", c.text, c.bg, c.border)}>
+                    <Link
+                      key={c.id}
+                      href={`/bots/${c.id}`}
+                      title={`Mais bots de ${c.label}`}
+                      className={cn("flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-opacity hover:opacity-80", c.text, c.bg, c.border)}
+                    >
                       <Icon className="h-3 w-3" />
                       {c.label}
-                    </span>
+                    </Link>
                   );
                 })}
                 {extraTags.map((t) => (
@@ -619,6 +629,7 @@ export default function BotProfile({
                   {voteCooldownText ? `Próximo voto em ${voteCooldownText}` : "Votar no bot 🔥"}
                 </button>
                 <p className="text-center text-[11px] text-slate-500">Votar rende unicoins e ajuda o bot a subir no ranking.</p>
+                <VoteReminderToggle />
               </>
             ) : (
               <button

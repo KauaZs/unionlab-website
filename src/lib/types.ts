@@ -15,6 +15,10 @@ export interface Bot {
   banner?: string | null;
   /** Votes in the last 7 days. */
   weekVotes?: number;
+  /** Minutes since the bot went offline; null when it is online. */
+  offlineMinutes?: number | null;
+  /** Place in the current season (only on the bot's own endpoint); null when hidden or without votes. */
+  position?: number | null;
 }
 
 export interface EventData {

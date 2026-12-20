@@ -9,6 +9,7 @@ import { useApp } from "@/context/AppContext";
 import { startLogin } from "@/lib/api";
 import { seasonTitle, timeLeft, votesText } from "@/lib/seasons";
 import { cn } from "@/lib/utils";
+import { BadgeSection, WebhookSection } from "./bot-stats/OwnerTools";
 
 interface Day {
   day: string;
@@ -254,6 +255,11 @@ export default function BotStats({ id }: { id: string }) {
             </ol>
           )}
         </section>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <BadgeSection id={id} name={data.bot.username} />
+        <WebhookSection id={id} />
       </div>
     </div>
   );

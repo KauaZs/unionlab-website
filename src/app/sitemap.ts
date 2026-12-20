@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { fetchJson, getServerApiUrl } from "@/lib/api";
+import { CATEGORIES } from "@/lib/categories";
 import { SITE_URL } from "@/lib/site";
 import type { Bot, Project } from "@/lib/types";
 
@@ -37,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const date = (iso?: string) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso) : undefined);
   return [
     ...PAGES.map(([path, priority]) => ({ url: `${SITE_URL}${path}`, changeFrequency: "daily" as const, priority })),
+    ...CATEGORIES.map((c) => ({ url: `${SITE_URL}/bots/${c.id}`, changeFrequency: "daily" as const, priority: 0.8 })),
     ...bots.map((bot) => ({ url: `${SITE_URL}/bot/${bot.id}`, lastModified: date(bot.addedAt), changeFrequency: "weekly" as const, priority: 0.9 })),
     ...projects.map((p) => ({ url: `${SITE_URL}/projects/${p.id}`, lastModified: date(p.addedAt), changeFrequency: "weekly" as const, priority: 0.7 })),
     ...codes.map((c) => ({ url: `${SITE_URL}/codes/${c.id}`, changeFrequency: "monthly" as const, priority: 0.5 })),

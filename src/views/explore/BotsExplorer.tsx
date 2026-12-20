@@ -212,7 +212,12 @@ export default function BotsExplorer({ bots, featured, loading, error, onRetry, 
                 </span>
                 <div>
                   <h2 className="text-lg font-extrabold text-white">Bots de {activeCategory.label}</h2>
-                  <p className="text-xs font-semibold text-slate-500">{visibleBots.length} encontrados</p>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {visibleBots.length} encontrados ·{" "}
+                    <Link href={`/bots/${activeCategory.id}`} className="text-slate-400 underline-offset-2 hover:text-white hover:underline">
+                      abrir página da categoria
+                    </Link>
+                  </p>
                 </div>
               </>
             ) : (

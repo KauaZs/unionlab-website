@@ -22,6 +22,8 @@ interface User {
     voteProject?: number;
     rep?: number;
   };
+  /** Site vote reminder (notification + DM) is on. */
+  voteReminder?: boolean;
 }
 
 interface Toast {

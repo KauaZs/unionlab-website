@@ -4,6 +4,7 @@ import type { Bot } from "@/lib/types";
 import { categoriesOf } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { isRecent } from "@/lib/dates";
+import { StatusDot } from "./BotStatus";
 
 export function botAvatarUrl(id: string, avatar: string | null) {
   if (avatar) return `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=128`;
@@ -95,11 +96,14 @@ export default function BotCard({ bot, rank }: BotCardProps) {
       <div className="relative flex flex-1 flex-col px-5 pb-4">
         {/* Avatar overlaps the banner; name sits below it */}
         <div className="-mt-8">
-          <img
-            src={botAvatarUrl(bot.id, bot.avatar)}
-            alt=""
-            className="h-16 w-16 shrink-0 rounded-2xl border-4 border-zinc-950 bg-zinc-900 object-cover shadow-xl transition-transform duration-300 group-hover:scale-105"
-          />
+          <div className="relative w-fit">
+            <img
+              src={botAvatarUrl(bot.id, bot.avatar)}
+              alt=""
+              className="h-16 w-16 shrink-0 rounded-2xl border-4 border-zinc-950 bg-zinc-900 object-cover shadow-xl transition-transform duration-300 group-hover:scale-105"
+            />
+            <StatusDot offlineMinutes={bot.offlineMinutes} className="-bottom-0.5 -right-0.5" />
+          </div>
           <div className="mt-2 min-w-0">
             <h3 className="truncate text-base font-extrabold leading-tight text-white">{bot.username}</h3>
             <div className="mt-1 flex items-center gap-2 text-[11px] font-semibold text-slate-500">
