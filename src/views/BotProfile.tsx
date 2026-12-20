@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Flame, ShieldAlert, Calendar, Star, Info, Trash2, Settings, X, Plus, Terminal, History, Pencil, Copy, Check, Code2, Sparkles, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { BarChart3, Flame, ShieldAlert, Calendar, Star, Info, Trash2, Settings, X, Plus, Terminal, History, Pencil, Copy, Check, Code2, Sparkles, ChevronRight, Image as ImageIcon } from "lucide-react";
 import Stars from "../components/Stars";
 import ReCaptcha from "../components/ReCaptcha";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
@@ -274,6 +274,15 @@ export default function BotProfile({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 md:justify-end md:pb-1">
+            {isOwner && (
+              <Link
+                href={`/bot/${botDetail.id}/estatisticas`}
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-800 bg-zinc-950/60 px-4 text-xs font-bold text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+              >
+                <BarChart3 className="h-4 w-4" />
+                Estatísticas
+              </Link>
+            )}
             {isOwner && (
               <button
                 onClick={() => setIsEditingBot(true)}

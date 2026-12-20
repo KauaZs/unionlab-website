@@ -13,6 +13,8 @@ export interface Bot {
   addedAt?: string;
   /** Custom banner image set by the owner. */
   banner?: string | null;
+  /** Votes in the last 7 days. */
+  weekVotes?: number;
 }
 
 export interface EventData {

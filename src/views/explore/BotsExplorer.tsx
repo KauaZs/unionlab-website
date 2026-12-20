@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Trophy, Sparkles, Clock, LayoutGrid, ArrowRight } from "lucide-react";
+import { Trophy, Sparkles, Clock, LayoutGrid, ArrowRight, TrendingUp } from "lucide-react";
 import BotCard, { botAvatarUrl, isNewBot } from "@/components/BotCard";
 import OutdoorSpotlight, { type ActiveOutdoor } from "@/components/OutdoorSpotlight";
 import { CATEGORIES, categoriesOf } from "@/lib/categories";
@@ -55,6 +55,16 @@ export default function BotsExplorer({ bots, featured, loading, error, onRetry, 
     for (const b of bots) for (const c of categoriesOf(b.tags)) counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
     return counts;
   }, [bots]);
+
+  // Growing fastest this week, leaving out the season's podium: room for new names.
+  const risingBots = useMemo(
+    () =>
+      bots
+        .filter((b) => (b.weekVotes ?? 0) > 0 && (rankById.get(b.id) ?? 99) > 3)
+        .sort((a, b) => (b.weekVotes ?? 0) - (a.weekVotes ?? 0))
+        .slice(0, 4),
+    [bots, rankById]
+  );
 
   const recentBots = useMemo(() => [...bots].sort((a, b) => addedTime(b) - addedTime(a)).slice(0, 6), [bots]);
 
@@ -156,6 +166,33 @@ export default function BotsExplorer({ bots, featured, loading, error, onRetry, 
                 </Link>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {isBrowsing && !loading && risingBots.length > 0 && (
+        <section className="space-y-4">
+          <SectionTitle>Em alta na semana</SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {risingBots.map((bot, i) => (
+              <Link
+                key={bot.id}
+                href={`/bot/${bot.id}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl border p-4 transition-colors",
+                  i === 0 ? "border-emerald-400/30 bg-emerald-400/[0.06] hover:border-emerald-400/50" : "border-slate-900 bg-zinc-950/60 hover:border-slate-700"
+                )}
+              >
+                <img src={botAvatarUrl(bot.id, bot.avatar)} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                <div className="min-w-0">
+                  {i === 0 && <p className="text-xs font-extrabold text-emerald-400">Revelação da semana</p>}
+                  <p className="truncate text-base font-bold text-white">{bot.username}</p>
+                  <p className="flex items-center gap-1 text-sm text-slate-400">
+                    <TrendingUp className="h-3.5 w-3.5 text-emerald-400" aria-hidden />+{bot.weekVotes} votos em 7 dias
+                  </p>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
       )}

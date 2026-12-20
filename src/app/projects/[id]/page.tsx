@@ -13,12 +13,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     const project = await fetchJson<Project>(`${getServerApiUrl()}/api/public/projects/${id}`, { next: { revalidate: 60 } });
     const title = `${project.title} - ${PROJECT_TYPE_BY_ID[project.type].label} no Union Lab`;
-    const images = project.coverImage ? [project.coverImage] : [];
+    // The image comes from opengraph-image.tsx.
     return {
       title,
       description: project.summary,
-      openGraph: { title, description: project.summary, images },
-      twitter: { card: project.coverImage ? "summary_large_image" : "summary", title, description: project.summary, images },
+      openGraph: { title, description: project.summary },
+      twitter: { card: "summary_large_image", title, description: project.summary },
     };
   } catch {
     return { title: "Projeto - Union Lab", description: "Projetos da comunidade Union Lab." };

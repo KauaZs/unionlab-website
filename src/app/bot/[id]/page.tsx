@@ -13,24 +13,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (!res.ok) throw new Error();
     const bot = await res.json();
 
-    const avatarUrl = bot.avatar
-      ? `https://cdn.discordapp.com/avatars/${bot.id}/${bot.avatar}.png`
-      : "https://cdn.discordapp.com/embed/avatars/0.png";
-
     return {
       title: `${bot.username} - Bot no Union Lab`,
       description: bot.description || `Veja detalhes, avaliações e vote no bot ${bot.username} no Union Lab!`,
       openGraph: {
         title: `${bot.username} - Bot no Union Lab`,
         description: bot.description || `Veja detalhes, avaliações e vote no bot ${bot.username} no Union Lab!`,
-        images: [avatarUrl],
       },
+      // The image comes from opengraph-image.tsx.
       twitter: {
-        card: "summary",
+        card: "summary_large_image",
         title: `${bot.username} - Bot no Union Lab`,
         description: bot.description || `Veja detalhes, avaliações e vote no bot ${bot.username} no Union Lab!`,
-        images: [avatarUrl],
-      },  
+      },
     };
   } catch (e) {
     return {

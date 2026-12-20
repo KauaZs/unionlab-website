@@ -6,3 +6,6 @@ export const VIDEO_CODES_MANAGER_ID = "573812452165156864";
 
 /** Accounts that see the link to manage the seasons (the API enforces it too). */
 export const SEASON_ADMINS = ["573812452165156864"];
+
+/** Public address of the site, for links that leave it (sitemap, previews). */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://unionlab.app").replace(/\/$/, "");

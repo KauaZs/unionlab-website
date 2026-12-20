@@ -31,6 +31,17 @@ const parseMarkdown = (text: string) => {
   });
 };
 
+const NAV = [
+  { to: "#/", tab: "home", icon: Compass, label: "Explorar" },
+  { to: "#/rankings", tab: "rankings", icon: Trophy, label: "Rankings" },
+  { to: "#/store", tab: "store", icon: ShoppingBag, label: "Loja" },
+  { to: "#/vip", tab: "vip", icon: Crown, label: "VIP" },
+  { to: "#/codes", tab: "codes", icon: Terminal, label: "Codes" },
+  { to: "#/outdoor", tab: "outdoor", icon: Megaphone, label: "Outdoor" },
+  { to: "/projects/new", tab: "publish", icon: Plus, label: "Publicar" },
+  { to: "#/help", tab: "help", icon: HelpCircle, label: "Ajuda & FAQ" },
+];
+
 export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu }: HeaderProps) {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -122,96 +133,22 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
         </span>
       </div>
       
-      {/* Navigation tabs */}
-      <nav className="hidden xl:flex items-center gap-1.5 bg-slate-900/40 p-1 rounded-xl border border-slate-900/80">
-        <button
-          onClick={() => onNavigate("#/")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("home")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Compass className="w-4 h-4" />
-          Explorar
-        </button>
-        <button
-          onClick={() => onNavigate("#/rankings")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("rankings")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Trophy className="w-4 h-4" />
-          Rankings
-        </button>
-        <button
-          onClick={() => onNavigate("#/store")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("store")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          Loja
-        </button>
-        <button
-          onClick={() => onNavigate("#/vip")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("vip")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Crown className="w-4 h-4" />
-          VIP
-        </button>
-        <button
-          onClick={() => onNavigate("#/codes")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("codes")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Terminal className="w-4 h-4" />
-          Codes
-        </button>
-        <button
-          onClick={() => onNavigate("#/outdoor")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("outdoor")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Megaphone className="w-4 h-4" />
-          Outdoor
-        </button>
-        <button
-          onClick={() => onNavigate("/projects/new")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("publish")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <Plus className="w-4 h-4" />
-          Publicar
-        </button>
-        <button
-          onClick={() => onNavigate("#/help")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-            isTabActive("help")
-              ? "bg-white text-black shadow-md shadow-white/5"
-              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
-          }`}
-        >
-          <HelpCircle className="w-4 h-4" />
-          Ajuda & FAQ
-        </button>
+      {/* Navigation tabs. Icons only fit from 2xl; below that the labels alone keep it clear of the logo. */}
+      <nav className="hidden xl:flex items-center gap-1 bg-slate-900/40 p-1 rounded-xl border border-slate-900/80">
+        {NAV.map(({ to, tab, icon: Icon, label }) => (
+          <button
+            key={tab}
+            onClick={() => onNavigate(to)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
+              isTabActive(tab)
+                ? "bg-white text-black shadow-md shadow-white/5"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"
+            }`}
+          >
+            <Icon className="hidden 2xl:block w-4 h-4" />
+            {label}
+          </button>
+        ))}
       </nav>
 
       {/* User Actions */}
