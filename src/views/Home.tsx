@@ -3,15 +3,12 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Search, Bot, Users, Flame, X, Plus } from "lucide-react";
-import EventBanner from "../components/EventBanner";
 import type { ActiveOutdoor } from "../components/OutdoorSpotlight";
 import { Input } from "../components/ui/input";
 import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
-import WrappedBanner from "../components/wrapped/WrappedBanner";
-import ChristmasBanner from "../components/christmas/ChristmasBanner";
-import SeasonBanner from "../components/seasons/SeasonBanner";
+import HomeHighlights from "../components/HomeHighlights";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -137,9 +134,9 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
     tab === "bots" ? "Pesquise bots por nome, categoria, linguagem..." : `Pesquise ${PROJECT_TYPES.find((t) => t.id === tab)!.plural.toLowerCase()} por nome, tag, autor...`;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Hero */}
-      <section className="mx-auto flex max-w-2xl flex-col items-center space-y-6 py-8 text-center">
+      <section className="mx-auto flex max-w-2xl flex-col items-center space-y-5 pt-4 text-center">
         <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl">
           Descubra o que a <br />
           <span className="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">comunidade está criando.</span>
@@ -186,15 +183,7 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
         )}
       </section>
 
-      <div className="space-y-4">
-        <SeasonBanner />
-        <ChristmasBanner />
-        <WrappedBanner />
-      </div>
-
-      {activeEvent?.active && (
-        <EventBanner name={activeEvent.name} multiplier={activeEvent.multiplier} eventKey={activeEvent.key} progress={activeEvent.progress} />
-      )}
+      <HomeHighlights event={activeEvent} />
 
       {/* Explore tabs: segmented control, active tab takes its type's color */}
       <div className="sticky top-20 z-30 -mx-4 bg-[#06060a]/75 px-4 py-3 backdrop-blur-md sm:mx-0 sm:px-0">
