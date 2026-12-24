@@ -11,6 +11,7 @@ const PAGES: [path: string, priority: number][] = [
   ["/", 1],
   ["/rankings", 0.8],
   ["/temporadas", 0.8],
+  ["/agradecimentos", 0.7],
   ["/codes", 0.7],
   ["/vip", 0.5],
   ["/store", 0.5],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Compass, Trophy, HelpCircle, LogIn, Coins, ShoppingBag, Crown, Megaphone, Bell, Trash2, Bot, Menu, Terminal, Plus } from "lucide-react";
+import { Compass, Trophy, HelpCircle, LogIn, Coins, ShoppingBag, Crown, Megaphone, Bell, Trash2, Bot, Menu, Terminal, Plus, Heart } from "lucide-react";
 import { Button } from "./ui/button";
 import { parseJson, startLogin } from "@/lib/api";
 import DiscordIcon from "./DiscordIcon";
@@ -39,6 +39,7 @@ const NAV = [
   { to: "#/codes", tab: "codes", icon: Terminal, label: "Codes" },
   { to: "#/outdoor", tab: "outdoor", icon: Megaphone, label: "Outdoor" },
   { to: "/projects/new", tab: "publish", icon: Plus, label: "Publicar" },
+  { to: "/agradecimentos", tab: "agradecimentos", icon: Heart, label: "Obrigado 2026" },
   { to: "#/help", tab: "help", icon: HelpCircle, label: "Ajuda & FAQ" },
 ];
 
@@ -134,12 +135,12 @@ export default function Header({ user, currentPath, onNavigate, onOpenMobileMenu
       </div>
       
       {/* Navigation tabs. Icons only fit from 2xl; below that the labels alone keep it clear of the logo. */}
-      <nav className="hidden xl:flex items-center gap-1 bg-slate-900/40 p-1 rounded-xl border border-slate-900/80">
+      <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 bg-slate-900/40 p-1 rounded-xl border border-slate-900/80">
         {NAV.map(({ to, tab, icon: Icon, label }) => (
           <button
             key={tab}
             onClick={() => onNavigate(to)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
+            className={`flex items-center gap-2 px-2.5 2xl:px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
               isTabActive(tab)
                 ? "bg-white text-black shadow-md shadow-white/5"
                 : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/30"

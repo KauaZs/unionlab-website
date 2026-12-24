@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import CelebrationModal from "@/components/CelebrationModal";
 import SiteBackground from "@/components/SiteBackground";
-import { Compass, Medal, Trophy, ShoppingBag, Crown, Megaphone, Bot, HelpCircle, X, Coins, Terminal, Plus } from "lucide-react";
+import { Compass, Medal, Trophy, ShoppingBag, Crown, Megaphone, Bot, HelpCircle, X, Coins, Terminal, Plus, Heart } from "lucide-react";
 import { parseJson } from "@/lib/api";
 import SiteFooter from "@/components/SiteFooter";
 import DiscordIcon from "@/components/DiscordIcon";
@@ -294,6 +294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     { id: "codes", label: "Codes", icon: Terminal, path: "/codes" },
                     { id: "outdoor", label: "Outdoor", icon: Megaphone, path: "/outdoor" },
                     { id: "publish", label: "Publicar", icon: Plus, path: "/projects/new" },
+                    { id: "thanks", label: "Obrigado 2026", icon: Heart, path: "/agradecimentos" },
                     { id: "help", label: "Ajuda & FAQ", icon: HelpCircle, path: "/help" },
                   ].map((item) => {
                     const Icon = item.icon;

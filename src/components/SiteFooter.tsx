@@ -6,6 +6,7 @@ import { SnowCap } from "./christmas/Festive";
 const LINKS = [
   { href: "/rankings", label: "Rankings" },
   { href: "/temporadas", label: "Temporadas" },
+  { href: "/agradecimentos", label: "Obrigado 2026" },
   { href: "/store", label: "Loja" },
   { href: "/vip", label: "VIP" },
   { href: "/codes", label: "Codes" },
