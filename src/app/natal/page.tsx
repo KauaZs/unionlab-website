@@ -3,10 +3,10 @@ import Christmas from "@/views/christmas/Christmas";
 
 export const metadata: Metadata = {
   title: "Cartas de Natal - Union Lab",
-  description: "Escreva uma carta de Natal para alguém da comunidade Union Lab e receba outra na sua DM no dia 25 de dezembro.",
+  description: "As cartas de Natal que a comunidade Union Lab trocou entre si.",
   openGraph: {
     title: "Cartas de Natal - Union Lab",
-    description: "Escreva uma carta de Natal para alguém da comunidade e receba outra no dia 25. 🎄",
+    description: "As cartas de Natal que a comunidade Union Lab trocou entre si.",
   },
 };
 

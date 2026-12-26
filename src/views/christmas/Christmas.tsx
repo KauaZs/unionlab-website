@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Gift, Loader2, LogIn, LogOut, Mail, PenLine, Send, Sparkles, TreePine, Trash2, Users } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { startLogin } from "@/lib/api";
-import { apiError, avatarOf, type ChristmasState } from "@/lib/christmas";
+import { LETTERS_UNTIL, apiError, avatarOf, type ChristmasState } from "@/lib/christmas";
 import ChristmasScene, { ChristmasLights } from "@/components/christmas/ChristmasScene";
 import LetterPaper, { HAND_FONT, SERIF_FONT, WaxSeal } from "@/components/christmas/LetterPaper";
 import { cn } from "@/lib/utils";
@@ -269,6 +269,14 @@ export default function Christmas() {
         <Loader2 className="h-8 w-8 animate-spin text-white/70" />
       </div>
     );
+  } else if (state.phase === "closed") {
+    body = (
+      <Panel className="text-center">
+        <Mail className="mx-auto h-10 w-10 text-[#e9b949]" />
+        <p className="mt-3 text-xl font-extrabold text-white">O Correio do Papai Noel fechou</p>
+        <p className="mt-1 text-sm text-slate-300">As cartas ficaram abertas até {LETTERS_UNTIL}. Se o bot conseguiu te mandar a sua, ela continua na DM. Em dezembro tem mais.</p>
+      </Panel>
+    );
   } else if (state.phase === "soon") {
     body = (
       <Panel className="text-center">
@@ -433,7 +441,11 @@ export default function Christmas() {
             Cartas de Natal
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-base text-slate-200 sm:text-lg">
-            Escreva uma carta pra alguém da comunidade e receba outra de volta. O Papai Noel entrega tudo na sua DM à meia-noite do dia 25. 🎅🎄
+            {state?.phase === "delivered"
+              ? `As cartas foram entregues! Você pode ler e baixar as suas aqui até ${LETTERS_UNTIL}.`
+              : state?.phase === "closed"
+                ? "Obrigado a todo mundo que escreveu uma carta neste Natal."
+                : "Escreva uma carta pra alguém da comunidade e receba outra de volta. O Papai Noel entrega tudo na sua DM à meia-noite do dia 25. 🎅🎄"}
           </p>
           {state?.phase === "writing" && (
             <div className="mt-8 space-y-4">

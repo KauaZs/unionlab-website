@@ -10,7 +10,8 @@ import { parseJson } from "@/lib/api";
 import SiteFooter from "@/components/SiteFooter";
 import DiscordIcon from "@/components/DiscordIcon";
 import { DISCORD_INVITE_URL } from "@/lib/site";
-import { FestiveToggle, Snowfall } from "@/components/christmas/Festive";
+import { FestiveToggle, GoldConfetti } from "@/components/newyear/Festive";
+import MidnightShow from "@/components/newyear/MidnightShow";
 
 interface User {
   id: string;
@@ -181,8 +182,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       <div className="app-container">
         {/* Background Floating Glows */}
         <SiteBackground />
-        {/* The Christmas pages already have their own snow. */}
-        {!pathname?.startsWith("/natal") && <Snowfall />}
+        {/* The Christmas letters keep their own snow. */}
+        {!pathname?.startsWith("/natal") && <GoldConfetti />}
+        <MidnightShow />
 
         {/* HEADER */}
         <Header

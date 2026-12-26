@@ -9,6 +9,7 @@ import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
 import HomeHighlights from "../components/HomeHighlights";
+import NewYearCountdown from "@/components/newyear/NewYearCountdown";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -182,6 +183,8 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
           </div>
         )}
       </section>
+
+      <NewYearCountdown />
 
       <HomeHighlights event={activeEvent} />
 

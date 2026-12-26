@@ -1,4 +1,4 @@
-import { FestiveGlow } from "./christmas/Festive";
+import { FestiveGlow } from "./newyear/Festive";
 
 /**
  * Fixed, non-interactive page background: a soft indigo/violet aurora at the top,
@@ -8,7 +8,7 @@ import { FestiveGlow } from "./christmas/Festive";
 export default function SiteBackground() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#06060a]">
-      {/* Aurora (swapped for red and green at Christmas) */}
+      {/* Aurora (swapped for gold and midnight blue at New Year) */}
       <div className="festive-hide">
         <div className="absolute left-1/2 top-[-22rem] h-[44rem] w-[70rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.22),transparent)] blur-2xl" />
         <div className="absolute left-[8%] top-[-12rem] h-[30rem] w-[36rem] rounded-full bg-[radial-gradient(closest-side,rgba(168,85,247,0.14),transparent)] blur-2xl" />

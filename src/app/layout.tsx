@@ -6,7 +6,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/outfit";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
-import { FESTIVE_SCRIPT } from "@/components/christmas/Festive";
+import { FESTIVE_SCRIPT } from "@/components/newyear/Festive";
 
 export const metadata: Metadata = {
   // Makes the generated preview images absolute links.

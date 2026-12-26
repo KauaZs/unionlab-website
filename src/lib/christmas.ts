@@ -35,10 +35,17 @@ export interface ChristmasLetterData {
   receiver: ChristmasPerson | null;
 }
 
-/** Rough client-side season check for the home banner; the API is the source of truth. */
+/** Last day to read the letters on the site (Brasília time). Same as `lettersUntilDay` in the API. */
+export const LETTERS_UNTIL = "6 de janeiro";
+
+/** Rough client-side season check for the home banner, in Brasília time; the API is the source of truth. */
 export function christmasSeason(now = new Date()) {
-  if (now.getMonth() !== 11) return null;
-  return now.getDate() < 25 ? ("writing" as const) : ("delivered" as const);
+  const local = new Date(now.getTime() - 3 * 3_600_000);
+  const month = local.getUTCMonth();
+  const day = local.getUTCDate();
+  if (month === 0 && day <= 6) return "delivered" as const;
+  if (month !== 11) return null;
+  return day < 25 ? ("writing" as const) : ("delivered" as const);
 }
 
 export function avatarOf(person: ChristmasPerson | null | undefined, size = 128) {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Mail, Sparkles, Users, Zap, type LucideIcon } from "lucide-react";
 import SeasonMedal from "@/components/seasons/SeasonMedal";
 import { fetchJson } from "@/lib/api";
-import { christmasSeason } from "@/lib/christmas";
+import { LETTERS_UNTIL, christmasSeason } from "@/lib/christmas";
 import { emblemOf, seasonTitle, timeLeft, type Season } from "@/lib/seasons";
 import type { EventData } from "@/lib/types";
 import { wrappedSeason } from "@/lib/wrapped";
@@ -101,8 +101,8 @@ export default function HomeHighlights({ event }: { event: EventData | null }) {
       href: "/natal",
       icon: Mail,
       color: "#ef4444",
-      title: writing ? "Cartas de Natal" : "Suas cartas chegaram",
-      text: writing ? "Carta surpresa no dia 25" : "Abra a sua no Correio do Noel",
+      title: "Cartas de Natal",
+      text: writing ? "Carta surpresa no dia 25" : `Leia a sua até ${LETTERS_UNTIL}`,
     });
   }
   const wrapped = wrappedSeason();

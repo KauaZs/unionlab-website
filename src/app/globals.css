@@ -948,9 +948,24 @@ main {
   .race-dashes, .race-car { animation: none; }
 }
 
-/* Christmas mood for the whole site (see components/christmas/Festive.tsx) */
+/* New Year mood for the whole site (see components/newyear/Festive.tsx) */
+@keyframes ny-fall {
+  from { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(720deg); }
+}
+@keyframes ny-show {
+  0% { opacity: 0; }
+  4%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.ny-confetti { position: absolute; top: 0; border-radius: 1px; animation: ny-fall linear infinite; will-change: transform; }
+.ny-show { animation: ny-show 15s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ny-confetti { display: none; }
+}
+html:not([data-festive]) .season-only { display: none; }
 .festive-only { display: none !important; }
 html[data-festive="on"] .festive-only { display: block !important; }
 html[data-festive="on"] span.festive-only { display: inline !important; }
 html[data-festive="on"] .festive-hide { display: none; }
-html[data-festive="on"] ::selection { background: rgba(193, 18, 31, 0.55); color: #fff; }
+html[data-festive="on"] ::selection { background: rgba(240, 199, 94, 0.4); color: #fff; }

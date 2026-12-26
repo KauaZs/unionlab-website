@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Download, Loader2, LogIn, MailX } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { startLogin } from "@/lib/api";
-import { avatarOf, type ChristmasLetterData } from "@/lib/christmas";
+import { LETTERS_UNTIL, avatarOf, type ChristmasLetterData } from "@/lib/christmas";
 import ChristmasScene, { ChristmasLights } from "@/components/christmas/ChristmasScene";
 import LetterPaper, { HAND_FONT, SERIF_FONT, WaxSeal } from "@/components/christmas/LetterPaper";
 import { cn } from "@/lib/utils";
@@ -40,13 +40,17 @@ export default function LetterView({ id }: { id: string }) {
   const { user, authToken, showToast } = useApp();
   const [letter, setLetter] = useState<ChristmasLetterData | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [stage, setStage] = useState<Stage>("closed");
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!authToken) return;
     fetch(`/api/public/christmas/letters/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${authToken}` } })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((r) => {
+        if (r.status === 410) setExpired(true);
+        return r.ok ? r.json() : Promise.reject();
+      })
       .then((data: ChristmasLetterData) => {
         setLetter(data);
         // The author already knows what's inside.
@@ -95,8 +99,10 @@ export default function LetterView({ id }: { id: string }) {
     content = (
       <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#081629]/95 p-7 text-center">
         <MailX className="mx-auto h-10 w-10 text-[#e9b949]" />
-        <p className="mt-3 text-xl font-extrabold text-white">Carta não encontrada</p>
-        <p className="mt-1 text-sm text-slate-300">Ela pode ser de outra pessoa, ou ainda não ter sido entregue.</p>
+        <p className="mt-3 text-xl font-extrabold text-white">{expired ? "Esta carta já foi guardada" : "Carta não encontrada"}</p>
+        <p className="mt-1 text-sm text-slate-300">
+          {expired ? `As cartas ficaram abertas no site até ${LETTERS_UNTIL}.` : "Ela pode ser de outra pessoa, ou ainda não ter sido entregue."}
+        </p>
       </div>
     );
   } else if (!letter) {
@@ -120,6 +126,7 @@ export default function LetterView({ id }: { id: string }) {
             year={letter.year}
           />
         </div>
+        <p className="text-center text-sm font-semibold text-slate-300">Disponível no site até {LETTERS_UNTIL}. Baixe a imagem se quiser guardar.</p>
         <div className="flex flex-wrap justify-center gap-3">
           <button
             onClick={download}
@@ -143,7 +150,9 @@ export default function LetterView({ id }: { id: string }) {
       ? letter.delivered
         ? `A carta que você escreveu para ${letter.receiver?.username ?? "alguém"}`
         : "A carta que você escreveu"
-      : "Chegou uma carta pra você!";
+      : notFound
+        ? "Cartas de Natal"
+        : "Chegou uma carta pra você!";
 
   return (
     <>
