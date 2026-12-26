@@ -3,34 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Link2, Search, Shuffle, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { GROUPS, defaultAvatar, normalize, thanksAvatar, type ThanksGroup, type ThanksPerson } from "@/lib/thanks";
+import ThanksFace from "@/components/ThanksFace";
+import { GROUPS, normalize, type ThanksGroup, type ThanksPerson } from "@/lib/thanks";
 import { cn } from "@/lib/utils";
 
 const MONTHS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const SPAN = { 1: "", 2: "col-span-2 row-span-2", 3: "col-span-3 row-span-3" } as const;
 const n = (v: number) => v.toLocaleString("pt-BR");
-
-function showDefault(el: HTMLImageElement, id: string) {
-  const fallback = defaultAvatar(id);
-  if (el.src !== fallback) el.src = fallback;
-}
-
-function Face({ person, size, className }: { person: ThanksPerson; size: 128 | 256; className?: string }) {
-  return (
-    <img
-      src={thanksAvatar(person, size)}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      // Pictures changed after the snapshot stop existing on Discord. The ref catches the ones that failed before hydration.
-      ref={(el) => {
-        if (el?.complete && !el.naturalWidth) showDefault(el, person.id);
-      }}
-      onError={(e) => showDefault(e.currentTarget, person.id)}
-      className={cn("object-cover", className)}
-    />
-  );
-}
 
 function joinedText(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -99,7 +78,7 @@ function PersonPanel({ person, byId, onOpen, onStep, onClose }: { person: Thanks
     >
       <div ref={scroller} className="h-full overflow-y-auto overscroll-contain">
         <div className="relative h-72 overflow-hidden">
-          <Face key={person.id} person={person} size={256} className="h-full w-full" />
+          <ThanksFace key={person.id} person={person} size={256} className="h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0f] via-[#0b0b0f]/30 to-transparent" />
           <div className="absolute inset-x-4 top-4 flex justify-between">
             <div className="flex gap-2">
@@ -141,7 +120,7 @@ function PersonPanel({ person, byId, onOpen, onStep, onClose }: { person: Thanks
               <div className="mt-3 flex flex-wrap gap-2">
                 {friends.map((f) => (
                   <button key={f.id} type="button" onClick={() => onOpen(f.id)} className="flex max-w-full items-center gap-2 rounded-full border border-slate-700 py-1 pl-1 pr-3 text-sm font-bold hover:border-slate-500 hover:bg-white/[0.05]">
-                    <Face person={f} size={128} className="h-7 w-7 rounded-full" />
+                    <ThanksFace person={f} size={128} className="h-7 w-7 rounded-full" />
                     <span className="truncate">{f.name}</span>
                   </button>
                 ))}
@@ -206,7 +185,7 @@ export default function ThanksWall({ people, initialId }: { people: ThanksPerson
         <div className="mt-6 flex flex-wrap gap-3">
           {me && (
             <button type="button" onClick={() => open(me.id)} className="flex h-11 items-center gap-2.5 rounded-xl bg-white pl-1.5 pr-4 text-sm font-extrabold text-black hover:bg-zinc-200">
-              <Face person={me} size={128} className="h-8 w-8 rounded-lg" />
+              <ThanksFace person={me} size={128} className="h-8 w-8 rounded-lg" />
               Ler a minha
             </button>
           )}
@@ -258,7 +237,7 @@ export default function ThanksWall({ people, initialId }: { people: ThanksPerson
                   aria-label={`Ler a resenha de ${p.name}`}
                   className="group relative block h-full w-full overflow-hidden rounded-lg bg-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                 >
-                  <Face person={p} size={size === 3 ? 256 : 128} className="h-full w-full transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none" />
+                  <ThanksFace person={p} size={size === 3 ? 256 : 128} className="h-full w-full transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none" />
                   {size > 1 && (
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2 pb-1.5 pt-6 text-left">
                       <span className={cn("block truncate font-extrabold text-white", size === 3 ? "text-base" : "text-[13px]")}>{p.name}</span>

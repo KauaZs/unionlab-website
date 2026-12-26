@@ -25,6 +25,12 @@ export interface ThanksPerson {
   friends: string[];
 }
 
+/** The wall in short, for the home banner. */
+export interface ThanksPreview {
+  count: number;
+  faces: Pick<ThanksPerson, "id" | "avatar">[];
+}
+
 export const GROUPS: { id: ThanksGroup; label: string }[] = [
   { id: "equipe", label: "Equipe" },
   { id: "criacao", label: "Criou bots e projetos" },

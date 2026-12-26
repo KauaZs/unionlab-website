@@ -9,7 +9,8 @@ import BotsExplorer from "./explore/BotsExplorer";
 import ProjectsExplorer from "./explore/ProjectsExplorer";
 import FeaturedProjects from "./explore/FeaturedProjects";
 import HomeHighlights from "../components/HomeHighlights";
-import NewYearCountdown from "@/components/newyear/NewYearCountdown";
+import NewYearBanner from "@/components/newyear/NewYearBanner";
+import type { ThanksPreview } from "@/lib/thanks";
 import { fetchJson } from "@/lib/api";
 import { BOT_TAB, PROJECT_TYPES, TAB_SLUGS, type ExploreTab } from "@/lib/projectTypes";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ interface HomeProps {
   initialProjects: Project[] | null;
   initialEvent: EventData | null;
   initialTab: ExploreTab;
+  thanks: ThanksPreview;
 }
 
 interface GlobalStats {
@@ -60,7 +62,7 @@ function useList<T>(url: string, initial: T[] | null) {
 
 const formatNumber = (n: number) => n.toLocaleString("pt-BR");
 
-export default function Home({ initialBots, initialProjects, initialEvent, initialTab }: HomeProps) {
+export default function Home({ initialBots, initialProjects, initialEvent, initialTab, thanks }: HomeProps) {
   const bots = useList<BotData>("/api/public/bots", initialBots);
   const projects = useList<Project>("/api/public/projects", initialProjects);
   const [tab, setTab] = useState<ExploreTab>(initialTab);
@@ -184,7 +186,7 @@ export default function Home({ initialBots, initialProjects, initialEvent, initi
         )}
       </section>
 
-      <NewYearCountdown />
+      <NewYearBanner thanks={thanks} />
 
       <HomeHighlights event={activeEvent} />
 
