@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { parseJson } from "@/lib/api";
-import { VIDEO_CODES_MANAGER_ID } from "@/lib/site";
+import { VIDEO_CODES_MANAGER_ID, YOUTUBE_CHANNEL_URL } from "@/lib/site";
+import YouTubeIcon from "@/components/YouTubeIcon";
 import ComplementsEditor, { complementsError, supportsComplements, type CodeComplement } from "@/components/codes/ComplementsEditor";
 
 interface CodeSnippet {
@@ -209,15 +210,26 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
           </p>
         </div>
 
-        {user && (
-          <Button
-            onClick={() => setIsPublishModalOpen(true)}
-            className="flex items-center gap-2 h-11 px-5 text-sm font-bold bg-white hover:bg-zinc-200 text-black rounded-xl transition-all shadow-lg shadow-black/30 shrink-0 self-start md:self-center"
+        <div className="flex shrink-0 flex-wrap gap-2 self-start md:self-center">
+          <a
+            href={YOUTUBE_CHANNEL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-11 items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/40 px-5 text-sm font-bold text-slate-200 transition-colors hover:border-slate-700 hover:bg-slate-900"
           >
-            <Plus className="w-4 h-4" />
-            Publicar Snippet
-          </Button>
-        )}
+            <YouTubeIcon className="h-4 w-4 text-red-500" />
+            Tutoriais no YouTube
+          </a>
+          {user && (
+            <Button
+              onClick={() => setIsPublishModalOpen(true)}
+              className="flex items-center gap-2 h-11 px-5 text-sm font-bold bg-white hover:bg-zinc-200 text-black rounded-xl transition-all shadow-lg shadow-black/30"
+            >
+              <Plus className="w-4 h-4" />
+              Publicar Snippet
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Search & Filters */}
@@ -465,7 +477,7 @@ export default function CodesPage({ user, refreshUser, showToast }: CodesPagePro
                       <Video className="h-3.5 w-3.5 text-red-400" />
                       Código de vídeo
                     </span>
-                    <span className="block text-[11px] text-slate-500">Aparece no filtro de códigos postados no YouTube.</span>
+                    <span className="block text-[11px] text-slate-500">Coloque o link do vídeo na descrição para ele aparecer na página do código.</span>
                   </span>
                 </label>
               )}

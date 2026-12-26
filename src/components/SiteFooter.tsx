@@ -1,6 +1,6 @@
 import Link from "next/link";
 import DiscordIcon from "./DiscordIcon";
-import { DISCORD_INVITE_URL } from "@/lib/site";
+import { DISCORD_INVITE_URL, YOUTUBE_CHANNEL_URL } from "@/lib/site";
 
 const LINKS = [
   { href: "/rankings", label: "Rankings" },
@@ -46,6 +46,9 @@ export default function SiteFooter() {
               {l.label}
             </Link>
           ))}
+          <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white">
+            YouTube
+          </a>
         </nav>
       </div>
     </div>

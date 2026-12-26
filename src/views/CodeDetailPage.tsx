@@ -8,6 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../co
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { VIDEO_CODES_MANAGER_ID } from "@/lib/site";
+import CodeHelp from "@/components/codes/CodeHelp";
+import CodeVideo from "@/components/codes/CodeVideo";
+import { codeVideoId } from "@/lib/codeVideos";
 import ComplementsEditor, { complementsError, supportsComplements, type CodeComplement } from "@/components/codes/ComplementsEditor";
 
 interface CodeDetail {
@@ -28,6 +31,19 @@ interface CodeDetail {
   isVideo?: boolean;
   /** Names always come; the code only when the viewer has access. */
   complements?: CodeComplement[];
+}
+
+/** Some codes are only links to a paste site: makes those links clickable. */
+function withPasteLinks(code: string) {
+  return code.split(/(https:\/\/(?:srcb|sourceb)\.in\/\w+)/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-4 hover:text-white">
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
 }
 
 /** One copyable code block (the main command or a complement). */
@@ -53,7 +69,7 @@ function CodeBlock({ label, hint, code, onCopy }: { label?: string; hint?: strin
         </Button>
       </div>
       <pre className="text-[11px] font-mono leading-relaxed text-emerald-400 bg-slate-950/40 border border-slate-900/60 p-5 rounded-xl overflow-x-auto whitespace-pre max-h-[500px]">
-        <code>{code}</code>
+        <code>{withPasteLinks(code)}</code>
       </pre>
     </div>
   );
@@ -344,6 +360,7 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
   const isOwner = user && user.id === codeData.authorId;
   const canMarkVideo = user?.id === VIDEO_CODES_MANAGER_ID;
   const complements = codeData.complements ?? [];
+  const videoId = codeVideoId(codeData);
 
   const toggleVideo = async () => {
     const token = localStorage.getItem("token");
@@ -475,6 +492,8 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
         {codeData.description || "Nenhuma descrição detalhada informada para este snippet."}
       </div>
 
+      {videoId && <CodeVideo videoId={videoId} title={codeData.title} />}
+
       {/* Code Display Area */}
       <Card className="border border-slate-900 bg-slate-950/20 overflow-hidden">
         {codeData.hasAccess ? (
@@ -578,6 +597,8 @@ export default function CodeDetailPage({ id, user, refreshUser, showToast }: Cod
           </div>,
           document.body
         )}
+
+      <CodeHelp />
 
       {/* Info Callout */}
       <div className="flex items-start gap-3 p-4 rounded-xl border border-slate-900 bg-slate-950/10 text-slate-500 text-xs font-semibold">
